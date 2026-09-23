@@ -7,3 +7,13 @@ coverage/
 *.tmp
 *.log
 config/content-manifest.json.tmp
+
+# Editor / OS metadata
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Local environment overrides
+.env
+.env.local
