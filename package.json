@@ -1,0 +1,17 @@
+{
+  "name": "bmlr-content-corpus",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Machine-readable inventory and engineering tooling for the root Markdown corpus",
+  "scripts": {
+    "manifest": "node scripts/build-manifest.mjs",
+    "check:manifest": "node scripts/build-manifest.mjs --check",
+    "test": "node --test test/*.test.mjs",
+    "check": "npm run test && npm run check:manifest",
+    "verify": "npm run check"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
