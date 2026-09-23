@@ -118,3 +118,80 @@ function countBy(entries, key) {
   }
   return Object.fromEntries(Object.keys(counts).sort(compareStrings).map((k) => [k, counts[k]]));
 }
+
+/**
+ * Scan only the top level of `rootDir` for `.md` regular files.
+ * Symlinks and directories are skipped so the manifest never follows links
+ * outside of the repository root.
+ */
+export function scanRootMarkdown(rootDir) {
+  const root = resolve(rootDir);
+  let stat;
+  try {
+    stat = statSync(root);
+  } catch (error) {
+    throw new ManifestError('ROOT_NOT_FOUND', `Cannot access root directory: ${root}`, error);
+  }
+  if (!stat.isDirectory()) {
+    throw new ManifestError('ROOT_NOT_DIRECTORY', `Root path is not a directory: ${root}`);
+  }
+
+  let dirents;
+  try {
+    dirents = readdirSync(root, { withFileTypes: true });
+  } catch (error) {
+    throw new ManifestError('ROOT_READ_FAILED', `Cannot read root directory: ${root}`, error);
+  }
+
+  const entries = [];
+  const warnings = [];
+  const names = dirents
+    .filter((dirent) => dirent.isFile() && dirent.name.toLowerCase().endsWith(MARKDOWN_EXTENSION))
+    .map((dirent) => dirent.name)
+    .sort(compareStrings);
+
+  for (const name of names) {
+    const absolutePath = join(root, name);
+    let content;
+    let sizeBytes;
+    try {
+      content = readFileSync(absolutePath);
+      sizeBytes = content.length;
+    } catch (error) {
+      throw new ManifestError('FILE_READ_FAILED', `Cannot read Markdown file: ${name}`, error);
+    }
+
+    let parsed;
+    try {
+      parsed = parseFilename(name);
+    } catch (error) {
+      warnings.push(`${name}: ${error.message}`);
+      parsed = {
+        name,
+        stem: name.slice(0, -MARKDOWN_EXTENSION.length),
+        year: null,
+        column: null,
+        topic: null,
+        publisher: null,
+        warnings: [error.message],
+      };
+    }
+
+    for (const warning of parsed.warnings) {
+      warnings.push(`${name}: ${warning}`);
+    }
+
+    entries.push({
+      path: name,
+      name: parsed.name,
+      year: parsed.year,
+      column: parsed.column,
+      topic: parsed.topic,
+      publisher: parsed.publisher,
+      sizeBytes,
+      sha256: createHash('sha256').update(content).digest('hex'),
+    });
+  }
+
+  return { entries, warnings };
+}
