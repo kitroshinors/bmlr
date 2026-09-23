@@ -234,3 +234,69 @@ export function readManifest(manifestPath) {
  * Compare a freshly built manifest against the stored one.
  * Returns a deterministic list of human-readable differences.
  */
+export function validateManifest(actual, expected) {
+  const differences = [];
+  if (!expected || typeof expected !== 'object' || Array.isArray(expected)) {
+    return { ok: false, differences: ['stored manifest must be a JSON object'] };
+  }
+  if (expected.schemaVersion !== SCHEMA_VERSION) {
+    differences.push(`schemaVersion: expected ${SCHEMA_VERSION}, got ${String(expected.schemaVersion)}`);
+  }
+  if (!Array.isArray(expected.entries)) {
+    differences.push('stored manifest is missing an entries array');
+    return { ok: false, differences };
+  }
+
+  const actualPaths = actual.entries.map((e) => e.path);
+  const expectedPaths = expected.entries.map((e) => (e && typeof e === 'object' ? e.path : undefined));
+  const actualSet = new Set(actualPaths);
+  const expectedSet = new Set(expectedPaths);
+
+  for (const path of actualPaths) {
+    if (!expectedSet.has(path)) differences.push(`missing entry in manifest: ${path}`);
+  }
+  for (const path of expectedPaths) {
+    if (!actualSet.has(path)) differences.push(`unexpected entry in manifest: ${String(path)}`);
+  }
+
+  const expectedByPath = new Map(expected.entries.filter((e) => e && typeof e === 'object').map((e) => [e.path, e]));
+  for (const entry of actual.entries) {
+    const stored = expectedByPath.get(entry.path);
+    if (!stored) continue;
+    for (const key of ['name', 'year', 'column', 'topic', 'publisher', 'sizeBytes', 'sha256']) {
+      if (entry[key] !== stored[key]) {
+        differences.push(`${entry.path}: ${key} mismatch (manifest=${String(stored[key])}, disk=${String(entry[key])})`);
+      }
+    }
+  }
+
+  if (JSON.stringify(actual.counts) !== JSON.stringify(expected.counts)) {
+    differences.push('counts do not match disk contents');
+  }
+  if (JSON.stringify(actual.byYear) !== JSON.stringify(expected.byYear)) {
+    differences.push('byYear does not match disk contents');
+  }
+  if (JSON.stringify(actual.byColumn) !== JSON.stringify(expected.byColumn)) {
+    differences.push('byColumn does not match disk contents');
+  }
+  if (JSON.stringify(actual.byPublisher) !== JSON.stringify(expected.byPublisher)) {
+    differences.push('byPublisher does not match disk contents');
+  }
+  if (JSON.stringify(actual.warnings) !== JSON.stringify(expected.warnings)) {
+    differences.push('warnings do not match disk contents');
+  }
+
+  return { ok: differences.length === 0, differences };
+}
+
+export function writeManifest(manifest, outPath) {
+  const target = resolve(outPath);
+  const temp = `${target}.tmp`;
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(temp, `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
+    renameSync(temp, target);
+  } catch (error) {
+    throw new ManifestError('MANIFEST_WRITE_FAILED', `Cannot write manifest: ${target}`, error);
+  }
+}
