@@ -1,0 +1,9 @@
+# Dependencies
+node_modules/
+
+# Generated / temporary artifacts
+.cache/
+coverage/
+*.tmp
+*.log
+config/content-manifest.json.tmp
