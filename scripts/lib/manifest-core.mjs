@@ -195,3 +195,42 @@ export function scanRootMarkdown(rootDir) {
 
   return { entries, warnings };
 }
+
+export function buildManifest(rootDir) {
+  const { entries, warnings } = scanRootMarkdown(rootDir);
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    generator: GENERATOR,
+    counts: {
+      totalFiles: entries.length,
+      years: Object.keys(countBy(entries, 'year')).length,
+      columns: Object.keys(countBy(entries, 'column')).length,
+      publishers: Object.keys(countBy(entries, 'publisher')).length,
+      unparsedFilenames: entries.filter((entry) => entry.year === null).length,
+    },
+    byYear: countBy(entries, 'year'),
+    byColumn: countBy(entries, 'column'),
+    byPublisher: countBy(entries, 'publisher'),
+    warnings,
+    entries,
+  };
+}
+
+export function readManifest(manifestPath) {
+  let raw;
+  try {
+    raw = readFileSync(manifestPath, 'utf8');
+  } catch (error) {
+    throw new ManifestError('MANIFEST_READ_FAILED', `Cannot read manifest: ${manifestPath}`, error);
+  }
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    throw new ManifestError('MANIFEST_INVALID_JSON', `Manifest is not valid JSON: ${manifestPath}`, error);
+  }
+}
+
+/**
+ * Compare a freshly built manifest against the stored one.
+ * Returns a deterministic list of human-readable differences.
+ */
