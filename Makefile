@@ -9,3 +9,15 @@ MANIFEST := $(ROOT)/config/content-manifest.json
 .PHONY: all help manifest check-manifest test check verify clean
 
 all: check
+
+help:
+	@echo "Available targets:"
+	@echo "  make manifest        Regenerate $(MANIFEST) from root Markdown files"
+	@echo "  make check-manifest  Verify committed manifest against current files"
+	@echo "  make test            Run unit tests (node --test)"
+	@echo "  make check           Run tests and manifest verification"
+	@echo "  make verify          Alias of make check"
+	@echo "  make clean           Remove temporary build artifacts"
+
+manifest:
+	$(NODE) "$(SCRIPT)" --root "$(ROOT)" --out "$(MANIFEST)"
