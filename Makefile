@@ -21,3 +21,16 @@ help:
 
 manifest:
 	$(NODE) "$(SCRIPT)" --root "$(ROOT)" --out "$(MANIFEST)"
+
+check-manifest:
+	$(NODE) "$(SCRIPT)" --root "$(ROOT)" --out "$(MANIFEST)" --check
+
+test:
+	$(NODE) --test "$(ROOT)/test"/*.test.mjs
+
+check: test check-manifest
+
+verify: check
+
+clean:
+	rm -rf "$(ROOT)/.cache" "$(ROOT)/coverage" "$(MANIFEST).tmp"
