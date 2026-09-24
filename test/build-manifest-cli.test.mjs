@@ -46,3 +46,28 @@ test('parseArgs rejects unknown and incomplete options', () => {
   assert.throws(() => parseArgs(['--root']), /requires a path value/);
   assert.throws(() => parseArgs(['--out', '--check']), /requires a path value/);
 });
+
+test('CLI generates and verifies a manifest for a custom root', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bmlr-cli-'));
+  try {
+    writeFileSync(join(dir, '2026栏目：主题-媒体.md'), 'content');
+    const out = join(dir, 'config', 'content-manifest.json');
+    const rootArg = ['--root', dir, '--out', out];
+
+    const generated = captureOutput(() => main(rootArg));
+    assert.equal(generated.code, 0);
+    assert.match(generated.chunks.stdout, /Manifest written/);
+    assert.equal(readManifest(out).entries.length, 1);
+
+    const checked = captureOutput(() => main([...rootArg, '--check']));
+    assert.equal(checked.code, 0);
+    assert.match(checked.chunks.stdout, /Manifest OK: 1 Markdown files verified/);
+
+    writeFileSync(join(dir, '2026栏目：主题-媒体.md'), 'modified content');
+    const drifted = captureOutput(() => main([...rootArg, '--check']));
+    assert.equal(drifted.code, 1);
+    assert.match(drifted.chunks.stderr, /Manifest out of date/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
