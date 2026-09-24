@@ -28,3 +28,21 @@ function captureOutput(fn) {
     process.stderr.write = originalWrite.stderr;
   }
 }
+
+test('parseArgs applies defaults and parses options', () => {
+  const defaults = parseArgs([]);
+  assert.equal(defaults.check, false);
+  assert.equal(defaults.help, false);
+  assert.match(defaults.root, /bmlr$/);
+
+  const parsed = parseArgs(['--root', '.', '--out', 'config/content-manifest.json', '--check']);
+  assert.equal(parsed.check, true);
+  assert.equal(parsed.out, parsed.root ? join(parsed.root, 'config/content-manifest.json') : '');
+});
+
+test('parseArgs rejects unknown and incomplete options', () => {
+  assert.equal(parseArgs(['--help']).help, true);
+  assert.throws(() => parseArgs(['--unknown']), /Unknown argument/);
+  assert.throws(() => parseArgs(['--root']), /requires a path value/);
+  assert.throws(() => parseArgs(['--out', '--check']), /requires a path value/);
+});
