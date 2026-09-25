@@ -71,3 +71,13 @@ test('CLI generates and verifies a manifest for a custom root', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('CLI help returns zero and bad arguments return exit code 2', () => {
+  const help = captureOutput(() => main(['--help']));
+  assert.equal(help.code, 0);
+  assert.match(help.chunks.stdout, /Usage: node scripts\/build-manifest\.mjs/);
+
+  const bad = captureOutput(() => main(['--bogus']));
+  assert.equal(bad.code, 2);
+  assert.match(bad.chunks.stderr, /Error:/);
+});
