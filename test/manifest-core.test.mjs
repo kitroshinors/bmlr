@@ -69,3 +69,33 @@ test('parseFilename rejects invalid inputs and path separators', () => {
     (err) => err instanceof ManifestError && err.code === 'INVALID_EXTENSION',
   );
 });
+
+test('buildManifest scans only root Markdown files, computes hashes and aggregates', () => {
+  const dir = makeTempDir();
+  try {
+    writeFileSync(join(dir, '2026甲栏目：主题A-媒体X.md'), 'alpha');
+    writeFileSync(join(dir, '2026乙栏目：主题B-媒体Y.md'), 'beta');
+    writeFileSync(join(dir, 'ignore.txt'), 'not markdown');
+    mkdirSync(join(dir, 'subdir'));
+    writeFileSync(join(dir, 'subdir', '2026丙栏目：主题C-媒体Z.md'), 'nested');
+    if (process.platform !== 'win32') {
+      symlinkSync(join(dir, '2026甲栏目：主题A-媒体X.md'), join(dir, '2026链接：主题-媒体.md'));
+    }
+
+    const manifest = buildManifest(dir);
+    assert.equal(manifest.schemaVersion, SCHEMA_VERSION);
+    assert.equal(manifest.counts.totalFiles, 2);
+    assert.equal(manifest.counts.unparsedFilenames, 0);
+    assert.deepEqual(manifest.byYear, { '2026': 2 });
+    assert.deepEqual(manifest.byColumn, { 甲栏目: 1, 乙栏目: 1 });
+    assert.deepEqual(manifest.byPublisher, { 媒体X: 1, 媒体Y: 1 });
+    assert.deepEqual(manifest.warnings, []);
+    const alpha = manifest.entries.find((entry) => entry.topic === '主题A');
+    const beta = manifest.entries.find((entry) => entry.topic === '主题B');
+    assert.equal(alpha.sizeBytes, 5);
+    assert.match(alpha.sha256, /^[a-f0-9]{64}$/);
+    assert.equal(beta.sizeBytes, 4);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
