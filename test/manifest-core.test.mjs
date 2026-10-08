@@ -99,3 +99,33 @@ test('buildManifest scans only root Markdown files, computes hashes and aggregat
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('buildManifest reports warnings for unparsable filenames and missing root', () => {
+  const dir = makeTempDir();
+  try {
+    writeFileSync(join(dir, '无格式.md'), 'x');
+    const manifest = buildManifest(dir);
+    assert.equal(manifest.counts.unparsedFilenames, 1);
+    assert.equal(manifest.warnings.length, 1);
+    assert.match(manifest.warnings[0], /无格式\.md/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+
+  assert.throws(
+    () => buildManifest(join(dir, 'missing')),
+    (err) => err instanceof ManifestError && err.code === 'ROOT_NOT_FOUND',
+  );
+});
+
+test('writeManifest and readManifest round-trip valid JSON', () => {
+  const dir = makeTempDir();
+  try {
+    const out = join(dir, 'config', 'content-manifest.json');
+    const manifest = buildManifest(dir);
+    writeManifest(manifest, out);
+    assert.deepEqual(readManifest(out), manifest);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
