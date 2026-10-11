@@ -129,3 +129,47 @@ test('writeManifest and readManifest round-trip valid JSON', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('validateManifest detects drift in files, hashes and metadata', () => {
+  const dir = makeTempDir();
+  try {
+    writeFileSync(join(dir, '2026甲栏目：主题A-媒体X.md'), 'alpha');
+    const actual = buildManifest(dir);
+    assert.equal(validateManifest(actual, actual).ok, true);
+
+    writeFileSync(join(dir, '2026甲栏目：主题A-媒体X.md'), 'changed');
+    const drifted = buildManifest(dir);
+    const result = validateManifest(drifted, actual);
+    assert.equal(result.ok, false);
+    assert.ok(result.differences.some((d) => d.includes('sha256 mismatch')));
+
+    writeFileSync(join(dir, '2026新栏目：主题B-媒体Y.md'), 'beta');
+    const added = buildManifest(dir);
+    const addedResult = validateManifest(added, actual);
+    assert.equal(addedResult.ok, false);
+    assert.ok(addedResult.differences.some((d) => d.includes('missing entry in manifest')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('validateManifest rejects invalid stored manifest objects', () => {
+  const result = validateManifest({ entries: [], counts: {}, byYear: {}, byColumn: {}, byPublisher: {}, warnings: [] }, []);
+  assert.equal(result.ok, false);
+  assert.match(result.differences[0], /JSON object/);
+});
+
+test('readManifest reports invalid JSON with a typed error', () => {
+  const dir = makeTempDir();
+  try {
+    const out = join(dir, 'bad.json');
+    writeFileSync(out, '{not json');
+    assert.throws(() => readManifest(out), (err) => err instanceof ManifestError && err.code === 'MANIFEST_INVALID_JSON');
+    assert.throws(
+      () => readManifest(join(dir, 'absent.json')),
+      (err) => err instanceof ManifestError && err.code === 'MANIFEST_READ_FAILED',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
