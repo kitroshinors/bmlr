@@ -28,3 +28,24 @@ npm run manifest
 
 # 校验清单与磁盘内容是否一致（不写文件，漂移时退出码 1）
 npm run check:manifest
+# 或：node scripts/build-manifest.mjs --check
+
+# 运行全部单元测试
+npm test
+# 或：node --test test/*.test.mjs
+
+# 测试 + 清单校验
+npm run check
+```
+
+若环境安装了 `make`，也可以使用：
+
+```bash
+make manifest
+make check-manifest
+make test
+make check
+```
+
+CLI 额外支持 `--root <dir>`、`--out <file>` 与 `-h/--help`，便于在临时目录上做隔离测试。
+
