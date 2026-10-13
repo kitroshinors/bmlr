@@ -17,3 +17,14 @@
 | `package.json` | 跨平台 npm 脚本入口（无需 `make`） |
 | `.editorconfig` / `.gitignore` | 编辑器与版本控制基础约定 |
 
+## 运行命令
+
+需要 Node.js >= 22（无第三方依赖）。在仓库根目录执行：
+
+```bash
+# 重新生成 config/content-manifest.json
+npm run manifest
+# 或：node scripts/build-manifest.mjs
+
+# 校验清单与磁盘内容是否一致（不写文件，漂移时退出码 1）
+npm run check:manifest
