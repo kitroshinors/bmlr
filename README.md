@@ -1,0 +1,19 @@
+# BMLR — 根目录 Markdown 内容语料工程
+
+本仓库用于存放并维护根目录下的 500 份中文 Markdown 内容文档（文件名为 `2026<栏目>：<主题>-<来源>.md` 形式，另有 2 份缺少年份前缀的例外文件）。Milestone 1 起为这批静态内容建立可复现的工程化盘点、校验与测试入口。
+
+> 注意：根目录 Markdown 是既有的原始语料资产，本阶段**不修改、不删除、不重命名**任何内容文件；所有工具仅读取文件并生成派生清单。
+
+## 目录结构
+
+| 路径 | 用途 |
+| --- | --- |
+| `*.md`（根目录） | 原始内容语料，仅作只读扫描对象 |
+| `config/content-manifest.json` | 由脚本生成的机器可读清单（含文件元数据、SHA-256、分组统计与告警） |
+| `scripts/build-manifest.mjs` | CLI 入口：生成或校验清单 |
+| `scripts/lib/manifest-core.mjs` | 纯函数核心：文件名解析、扫描、统计、校验与原子写入 |
+| `test/` | 基于 `node:test` 的单元测试 |
+| `Makefile` | 传统构建入口（`make manifest` / `make check` 等） |
+| `package.json` | 跨平台 npm 脚本入口（无需 `make`） |
+| `.editorconfig` / `.gitignore` | 编辑器与版本控制基础约定 |
+
