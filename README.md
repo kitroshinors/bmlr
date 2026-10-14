@@ -49,3 +49,14 @@ make check
 
 CLI 额外支持 `--root <dir>`、`--out <file>` 与 `-h/--help`，便于在临时目录上做隔离测试。
 
+## 清单格式
+
+`config/content-manifest.json` 的 `schemaVersion` 为 `1`，字段包括：
+
+- `counts`：`totalFiles`、`years`、`columns`、`publishers`、`unparsedFilenames`
+- `byYear` / `byColumn` / `byPublisher`：按文件名解析出的分组计数
+- `warnings`：文件名解析异常，逐条给出文件名与原因
+- `entries[]`：`path`、`name`、`year`、`column`、`topic`、`publisher`、`sizeBytes`、`sha256`
+
+文件名按 `[<年份>]<栏目>：<主题>-<来源>.md` 解析；含多个连字符的主题以**最后一个**连字符分隔来源。解析失败不会中断扫描，而是记入 `warnings` 并将对应字段置为 `null`。清单写入采用 `.tmp` + 原子重命名，避免半成品文件。
+
