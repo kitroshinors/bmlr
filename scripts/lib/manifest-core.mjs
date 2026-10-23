@@ -1,6 +1,15 @@
 import { readFileSync, renameSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, sep } from 'node:path';
+import {
+  ContentError,
+  MARKDOWN_EXTENSION,
+  PROJECT_DOC_FILES,
+  isCorpusMarkdown,
+  parseFilename,
+  compareStrings,
+  countBy,
+} from '../src/content/index.mjs';
 
 export const SCHEMA_VERSION = 1;
 export const GENERATOR = 'scripts/build-manifest.mjs';
