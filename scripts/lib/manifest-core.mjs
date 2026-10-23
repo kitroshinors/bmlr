@@ -13,7 +13,7 @@ import {
 
 export const SCHEMA_VERSION = 1;
 export const GENERATOR = 'scripts/build-manifest.mjs';
-export const MARKDOWN_EXTENSION = '.md';
+export const ManifestError = ContentError;
 
 /** Root-level project docs that are tooling metadata, not corpus content. */
 export const PROJECT_DOC_FILES = new Set([
