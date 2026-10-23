@@ -1,3 +1,4 @@
+import { readFileSync, renameSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, renameSync, mkdirSync, writeFileSync, statSync } from 'node:fs';
 import { dirname, join, resolve, sep } from 'node:path';
