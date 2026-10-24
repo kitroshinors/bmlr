@@ -25,24 +25,7 @@ function sha256Of(content) {
  * outside of the repository root.
  */
 export function scanRootMarkdown(rootDir) {
-  const root = resolve(rootDir);
-  let stat;
-  try {
-    stat = statSync(root);
-  } catch (error) {
-    throw new ManifestError('ROOT_NOT_FOUND', `Cannot access root directory: ${root}`, error);
-  }
-  if (!stat.isDirectory()) {
-    throw new ManifestError('ROOT_NOT_DIRECTORY', `Root path is not a directory: ${root}`);
-  }
-
-  let dirents;
-  try {
-    dirents = readdirSync(root, { withFileTypes: true });
-  } catch (error) {
-    throw new ManifestError('ROOT_READ_FAILED', `Cannot read root directory: ${root}`, error);
-  }
-
+  const { root: rootPath, dirents } = readDirectory(rootDir, 'ROOT');
   const entries = [];
   const warnings = [];
   const names = dirents
