@@ -32,3 +32,38 @@ export function parseArgs(argv) {
   }
   return options;
 }
+
+export function main(argv = process.argv.slice(2)) {
+  let options;
+  try {
+    options = parseArgs(argv);
+  } catch (error) {
+    process.stderr.write(`Error: ${error.message}\n`);
+    return 2;
+  }
+  if (options.help) {
+    process.stdout.write(
+      [
+        'Usage: node scripts/migrate-content.mjs [options]',
+        '',
+        'Options:',
+        '  --root <dir>   Repository root to migrate (default: repository root)',
+        '  --dry-run      Print the migration plan without modifying files',
+        '  -h, --help     Show this help text',
+        '',
+      ].join('\n'),
+    );
+    return 0;
+  }
+  try {
+    const result = options.dryRun ? planMigration(options.root) : executeMigration(options.root);
+    process.stdout.write(
+      `Migration ${options.dryRun ? 'plan' : 'complete'}: ${result.operations.length} file(s), ${options.dryRun ? '0' : String(result.pathMap.mappings.length)} mapping(s), ${result.warnings.length} warning(s)\n`,
+    );
+    return 0;
+  } catch (error) {
+    const code = error instanceof ContentError ? error.code : 'UNEXPECTED_ERROR';
+    process.stderr.write(`Error [${code}]: ${error.message}\n`);
+    return 2;
+  }
+}
