@@ -72,7 +72,7 @@ export function scanRootMarkdown(rootDir) {
       topic: parsed.topic,
       publisher: parsed.publisher,
       sizeBytes,
-      sha256: createHash('sha256').update(content).digest('hex'),
+      sha256: sha256Of(content),
     });
   }
 
