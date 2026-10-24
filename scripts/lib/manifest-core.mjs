@@ -34,7 +34,7 @@ export function scanRootMarkdown(rootDir) {
     .sort(compareStrings);
 
   for (const name of names) {
-    const absolutePath = join(root, name);
+    const absolutePath = join(rootPath, name);
     let content;
     let sizeBytes;
     try {
