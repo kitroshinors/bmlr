@@ -38,3 +38,15 @@ export function parseArgs(argv) {
   return options;
 }
 
+function writeJsonAtomic(target, value) {
+  const resolved = resolve(target);
+  const temp = `${resolved}.tmp`;
+  try {
+    mkdirSync(dirname(resolved), { recursive: true });
+    writeFileSync(temp, `${JSON.stringify(value, null, 2)}\n`, 'utf8');
+    renameSync(temp, resolved);
+  } catch (error) {
+    throw new ContentError('INDEX_WRITE_FAILED', `Cannot write content index: ${resolved}`, error);
+  }
+}
+
