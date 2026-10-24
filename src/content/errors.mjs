@@ -10,3 +10,17 @@ export class ContentError extends Error {
   }
 }
 
+export function assertSafeSegment(segment, code = 'UNSAFE_PATH') {
+  if (
+    typeof segment !== 'string' ||
+    segment.length === 0 ||
+    segment === '.' ||
+    segment === '..' ||
+    segment.includes('/') ||
+    segment.includes('\\') ||
+    segment.includes('\0')
+  ) {
+    throw new ContentError(code, `Unsafe path segment: ${String(segment)}`);
+  }
+  return segment;
+}
