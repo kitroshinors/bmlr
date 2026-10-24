@@ -103,3 +103,7 @@ export function main(argv = process.argv.slice(2)) {
     return 2;
   }
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  process.exitCode = main();
+}
