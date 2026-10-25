@@ -36,3 +36,24 @@ export function buildPathMap(entries) {
   };
 }
 
+export function readPathMap(rootDir) {
+  const path = join(rootDir, 'content', 'path-map.json');
+  let raw;
+  try {
+    raw = readFileSync(path, 'utf8');
+  } catch (error) {
+    throw new ContentError('PATH_MAP_READ_FAILED', `Cannot read path map: ${path}`, error);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch (error) {
+    throw new ContentError('PATH_MAP_INVALID_JSON', `Path map is not valid JSON: ${path}`, error);
+  }
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.mappings)) {
+    throw new ContentError('PATH_MAP_INVALID_SHAPE', 'Path map must be an object with a mappings array');
+  }
+  return parsed;
+}
+
+/** Validate a path map against the current catalog; returns all differences. */
