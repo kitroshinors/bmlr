@@ -84,3 +84,26 @@ export function validatePathMap(pathMap, entries) {
 }
 
 /** Build summary statistics for a migrated content tree. */
+export function buildContentStats(entries) {
+  return {
+    totalFiles: entries.length,
+    years: distinctCount(entries, 'year'),
+    themes: distinctCount(entries, 'theme'),
+    columns: distinctCount(entries, 'column'),
+    publishers: distinctCount(entries, 'publisher'),
+    unparsedFilenames: entries.filter((entry) => entry.year === null).length,
+    byYear: countBy(entries, 'year'),
+    byTheme: countBy(entries, 'theme'),
+    byColumn: countBy(entries, 'column'),
+    byPublisher: countBy(entries, 'publisher'),
+  };
+}
+
+/** Compute SHA-256 of a file's bytes (used by migration integrity checks). */
+export function hashFile(absolutePath) {
+  try {
+    return createHash('sha256').update(readFileSync(absolutePath)).digest('hex');
+  } catch (error) {
+    throw new ContentError('FILE_READ_FAILED', `Cannot read file: ${absolutePath}`, error);
+  }
+}
