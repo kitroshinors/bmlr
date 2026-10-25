@@ -16,3 +16,23 @@ export function targetPathFor(entry) {
 }
 
 /** Build a monotonic, deterministic path map from root filenames to migrated paths. */
+export function buildPathMap(entries) {
+  const sorted = [...entries].sort((a, b) => compareStrings(a.path, b.path));
+  const paths = new Set();
+  const mappings = [];
+  for (const entry of sorted) {
+    const target = targetPathFor(entry);
+    if (paths.has(target)) {
+      throw new ContentError('DUPLICATE_TARGET', `Conflicting migration target: ${target}`);
+    }
+    paths.add(target);
+    mappings.push({ from: entry.path, to: target });
+  }
+  return {
+    version: 1,
+    generatedFor: 'content/2026',
+    count: mappings.length,
+    mappings,
+  };
+}
+
