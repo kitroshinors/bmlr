@@ -57,3 +57,30 @@ export function readPathMap(rootDir) {
 }
 
 /** Validate a path map against the current catalog; returns all differences. */
+export function validatePathMap(pathMap, entries) {
+  const differences = [];
+  if (pathMap.version !== 1) {
+    differences.push(`version: expected 1, got ${String(pathMap.version)}`);
+  }
+  let expected;
+  try {
+    expected = buildPathMap(entries);
+  } catch (error) {
+    return { ok: false, differences: [error.message] };
+  }
+  const actual = new Map(pathMap.mappings.map((m) => [m && m.from, m && m.to]));
+  const expectedMap = new Map(expected.mappings.map((m) => [m.from, m.to]));
+  for (const [from, to] of expectedMap) {
+    if (!actual.has(from)) differences.push(`missing mapping: ${from}`);
+    else if (actual.get(from) !== to) differences.push(`mapping changed for ${from}: ${String(actual.get(from))} -> ${to}`);
+  }
+  for (const [from] of actual) {
+    if (!expectedMap.has(from)) differences.push(`unexpected mapping: ${String(from)}`);
+  }
+  if (pathMap.count !== expected.count) {
+    differences.push(`count: expected ${expected.count}, got ${String(pathMap.count)}`);
+  }
+  return { ok: differences.length === 0, differences };
+}
+
+/** Build summary statistics for a migrated content tree. */
