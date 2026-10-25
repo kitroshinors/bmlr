@@ -14,3 +14,18 @@ export const PROJECT_DOC_FILES = new Set([
   'LICENSE.md',
 ]);
 
+export function isCorpusMarkdown(name) {
+  return (
+    typeof name === 'string' &&
+    name.toLowerCase().endsWith(MARKDOWN_EXTENSION) &&
+    !PROJECT_DOC_FILES.has(name)
+  );
+}
+
+/**
+ * Parse a corpus Markdown filename of the form
+ * `<year><column>：<topic>-<publisher>.md`.
+ *
+ * Defensive by design: unknown shapes never throw, they produce `null`
+ * fields plus warnings so indexing can report anomalies instead of crashing.
+ */
