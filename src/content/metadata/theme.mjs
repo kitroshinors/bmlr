@@ -36,3 +36,10 @@ export const THEME_RULES = Object.freeze([
     keywords: ['专栏', '专题', '精选', '推荐', '合集', '集锦', '清单', '榜单', '视野', '前沿', '特刊', '专访', '故事', '百科', '社风', '人文', '聚焦', '焦点'],
   },
 ]);
+
+export const THEMES = Object.freeze([...THEME_RULES.map((rule) => rule.theme), 'general']);
+export const DEFAULT_THEME = 'general';
+export const THEME_LABELS = Object.freeze({
+  ...Object.fromEntries(THEME_RULES.map((rule) => [rule.theme, rule.label])),
+  general: '综合与其他',
+});
