@@ -43,3 +43,14 @@ export const THEME_LABELS = Object.freeze({
   ...Object.fromEntries(THEME_RULES.map((rule) => [rule.theme, rule.label])),
   general: '综合与其他',
 });
+
+/** Classify a document into a single theme slug using its column (and optional topic). */
+export function classifyTheme(column, topic = '') {
+  const haystack = `${column ?? ''} ${topic ?? ''}`;
+  for (const rule of THEME_RULES) {
+    if (rule.keywords.some((keyword) => haystack.includes(keyword))) {
+      return rule.theme;
+    }
+  }
+  return DEFAULT_THEME;
+}
