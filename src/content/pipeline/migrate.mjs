@@ -67,3 +67,40 @@ export function planMigration(rootDir) {
  * Execute a migration plan: copy content into `content/<year>/<theme>/`,
  * verify checksums, retire originals, then write `content/path-map.json`.
  */
+export function executeMigration(rootDir, { dryRun = false } = {}) {
+  const plan = planMigration(rootDir);
+  if (dryRun) return { ...plan, applied: false };
+
+  const contentDir = join(resolve(rootDir), 'content');
+  try {
+    mkdirSync(contentDir, { recursive: true });
+  } catch (error) {
+    throw new ContentError('CONTENT_DIR_CREATE_FAILED', `Cannot create content directory: ${contentDir}`, error);
+  }
+
+  for (const op of plan.operations) {
+    if (op.from === op.to) continue;
+    mkdirSync(dirname(op.to), { recursive: true });
+    try {
+      copyFileSync(op.from, op.to);
+    } catch (error) {
+      throw new ContentError('COPY_FAILED', `Cannot copy ${op.relativeFrom} to ${op.relativeTo}`, error);
+    }
+  }
+  for (const op of plan.operations) {
+    if (op.from === op.to) continue;
+    if (hashFile(op.to) !== op.sha256) {
+      throw new ContentError('COPY_VERIFY_FAILED', `Checksum mismatch after copy: ${op.relativeTo}`);
+    }
+  }
+  for (const op of plan.operations) {
+    if (op.from === op.to) continue;
+    try {
+      rmSync(op.from, { force: true });
+    } catch (error) {
+      throw new ContentError('REMOVE_FAILED', `Cannot retire original: ${op.relativeFrom}`, error);
+    }
+  }
+  writeJsonAtomic(join(contentDir, 'path-map.json'), plan.pathMap);
+  return { ...plan, applied: true };
+}
