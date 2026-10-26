@@ -54,3 +54,10 @@ export function classifyTheme(column, topic = '') {
   }
   return DEFAULT_THEME;
 }
+
+export function assertTheme(theme) {
+  if (typeof theme !== 'string' || !THEMES.includes(theme)) {
+    throw new ContentError('INVALID_THEME', `Unknown theme: ${String(theme)}`);
+  }
+  return theme;
+}
