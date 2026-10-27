@@ -23,3 +23,46 @@ export function readDirectory(rootDir, codePrefix = 'ROOT') {
     throw new ContentError(`${codePrefix}_READ_FAILED`, `Cannot read directory: ${root}`, error);
   }
 }
+
+/** Index root-level corpus Markdown documents only (no directories or symlinks). */
+export function scanRootCatalog(rootDir) {
+  const { root, dirents } = readDirectory(rootDir, 'ROOT');
+  const entries = [];
+  const warnings = [];
+
+  for (const dirent of dirents) {
+    if (!dirent.isFile() || !isCorpusMarkdown(dirent.name)) continue;
+    const absolutePath = join(root, dirent.name);
+    let parsed;
+    try {
+      parsed = parseFilename(dirent.name);
+    } catch (error) {
+      warnings.push(`${dirent.name}: ${error.message}`);
+      parsed = {
+        name: dirent.name,
+        stem: dirent.name.slice(0, -3),
+        year: null,
+        column: null,
+        topic: null,
+        publisher: null,
+        warnings: [error.message],
+      };
+    }
+    for (const warning of parsed.warnings) {
+      warnings.push(`${dirent.name}: ${warning}`);
+    }
+    entries.push({
+      path: dirent.name,
+      name: parsed.name,
+      stem: parsed.stem,
+      year: parsed.year,
+      column: parsed.column,
+      topic: parsed.topic,
+      publisher: parsed.publisher,
+      theme: classifyTheme(parsed.column, parsed.topic),
+      warnings: [...parsed.warnings],
+    });
+  }
+
+  return { root, entries, warnings };
+}
