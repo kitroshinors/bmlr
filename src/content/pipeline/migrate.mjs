@@ -135,3 +135,44 @@ export function buildContentManifest(rootDir, pathMap) {
 }
 
 /** Verify that migrated content, path map and manifest agree with each other. */
+export function verifyMigration(rootDir, manifest) {
+  const root = resolve(rootDir);
+  const differences = [];
+  const pathMap = readPathMap(root);
+  const catalog = scanMigratedCatalog(root);
+  const pathMapResult = validatePathMap(pathMap, catalog.entries);
+  differences.push(...pathMapResult.differences);
+
+  const storedByPath = new Map((manifest?.entries ?? []).map((entry) => [entry.path, entry]));
+  for (const entry of catalog.entries) {
+    const absolutePath = join(root, ...entry.path.split('/'));
+    const stored = storedByPath.get(entry.path);
+    if (!stored) {
+      differences.push(`missing manifest entry: ${entry.path}`);
+      continue;
+    }
+    for (const key of ['name', 'year', 'theme', 'column', 'topic', 'publisher']) {
+      if (entry[key] !== stored[key]) {
+        differences.push(`${entry.path}: ${key} mismatch (manifest=${String(stored[key])}, disk=${String(entry[key])})`);
+      }
+    }
+    try {
+      const sha256 = hashFile(absolutePath);
+      if (sha256 !== stored.sha256) differences.push(`${entry.path}: sha256 mismatch`);
+    } catch (error) {
+      differences.push(`${entry.path}: ${error.message}`);
+    }
+  }
+  for (const path of storedByPath.keys()) {
+    if (!catalog.entries.some((entry) => entry.path === path)) {
+      differences.push(`unexpected manifest entry: ${path}`);
+    }
+  }
+  const expectedStats = buildContentStats(catalog.entries);
+  for (const key of ['totalFiles', 'years', 'themes', 'columns', 'publishers']) {
+    if (manifest?.[key] !== expectedStats[key]) {
+      differences.push(`${key}: expected ${expectedStats[key]}, got ${String(manifest?.[key])}`);
+    }
+  }
+  return { ok: differences.length === 0, differences, pathMap };
+}
