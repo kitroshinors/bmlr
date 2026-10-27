@@ -66,3 +66,58 @@ export function scanRootCatalog(rootDir) {
 
   return { root, entries, warnings };
 }
+
+/** Index migrated documents under `<root>/content/<year>/<theme>/`. */
+export function scanMigratedCatalog(rootDir) {
+  const contentDir = join(resolve(rootDir), 'content');
+  const { dirents } = readDirectory(contentDir, 'CONTENT_DIR');
+  const entries = [];
+  const warnings = [];
+
+  for (const yearDirent of dirents) {
+    if (!yearDirent.isDirectory()) continue;
+    const yearDir = join(contentDir, yearDirent.name);
+    const themeDirs = readDirectory(yearDir, 'YEAR_DIR').dirents;
+    for (const themeDirent of themeDirs) {
+      if (!themeDirent.isDirectory()) continue;
+      const themeDir = join(yearDir, themeDirent.name);
+      const files = readDirectory(themeDir, 'THEME_DIR').dirents;
+      for (const file of files) {
+        if (!file.isFile() || !isCorpusMarkdown(file.name)) continue;
+        const relativePath = `content/${yearDirent.name}/${themeDirent.name}/${file.name}`;
+        let parsed;
+        try {
+          parsed = parseFilename(file.name);
+        } catch (error) {
+          warnings.push(`${relativePath}: ${error.message}`);
+          parsed = {
+            name: file.name,
+            stem: file.name.slice(0, -3),
+            year: null,
+            column: null,
+            topic: null,
+            publisher: null,
+            warnings: [error.message],
+          };
+        }
+        for (const warning of parsed.warnings) {
+          warnings.push(`${relativePath}: ${warning}`);
+        }
+        entries.push({
+          path: relativePath,
+          name: parsed.name,
+          stem: parsed.stem,
+          year: parsed.year ?? (yearDirent.name === 'unknown' ? null : yearDirent.name),
+          column: parsed.column,
+          topic: parsed.topic,
+          publisher: parsed.publisher,
+          theme: themeDirent.name,
+          warnings: [...parsed.warnings],
+        });
+      }
+    }
+  }
+
+  entries.sort((a, b) => compareStrings(a.path, b.path));
+  return { root: contentDir, entries, warnings };
+}
