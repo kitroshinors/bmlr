@@ -104,3 +104,34 @@ export function executeMigration(rootDir, { dryRun = false } = {}) {
   writeJsonAtomic(join(contentDir, 'path-map.json'), plan.pathMap);
   return { ...plan, applied: true };
 }
+
+/** Build the machine-readable manifest of the migrated content tree. */
+export function buildContentManifest(rootDir, pathMap) {
+  const root = resolve(rootDir);
+  const catalog = scanMigratedCatalog(root);
+  const byPath = new Map(pathMap.mappings.map((m) => [m.to, m.from]));
+  const entries = catalog.entries.map((entry) => {
+    const absolutePath = join(root, ...entry.path.split('/'));
+    return {
+      path: entry.path,
+      legacyPath: byPath.get(entry.path) ?? null,
+      name: entry.name,
+      year: entry.year,
+      theme: entry.theme,
+      column: entry.column,
+      topic: entry.topic,
+      publisher: entry.publisher,
+      sizeBytes: statSync(absolutePath).size,
+      sha256: hashFile(absolutePath),
+    };
+  });
+  return {
+    schemaVersion: MIGRATION_SCHEMA_VERSION,
+    generator: GENERATOR,
+    ...buildContentStats(entries),
+    warnings: catalog.warnings,
+    entries,
+  };
+}
+
+/** Verify that migrated content, path map and manifest agree with each other. */
