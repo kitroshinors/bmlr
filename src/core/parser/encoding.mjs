@@ -25,3 +25,29 @@ function findInvalidUtf8Offset(bytes) {
   return -1;
 }
 
+function findControlCharacters(text) {
+  const hits = [];
+  let line = 1;
+  let column = 1;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === '\n') {
+      line += 1;
+      column = 1;
+      continue;
+    }
+    column += 1;
+    const code = text.charCodeAt(index);
+    if (code < 0x20 || code === 0x7f) {
+      if (!ALLOWED_CONTROL_CODES.has(code)) {
+        hits.push({ line, column, code });
+      }
+    }
+  }
+  return hits;
+}
+
+/**
+ * Decode raw bytes with fatal UTF-8 validation, BOM handling and control
+ * character checks. Empty and blank files are reported as typed issues.
+ */
