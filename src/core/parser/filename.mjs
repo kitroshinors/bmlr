@@ -211,3 +211,17 @@ export function parseFilenameStrict(name, options = {}) {
   };
   return parsed;
 }
+
+/** Parse a filename or throw a ValidationError aggregating all issues. */
+export function parseFilenameOrThrow(name, options = {}) {
+  const parsed = parseFilenameStrict(name, options);
+  const errors = parsed.issues.filter((issue) => issue.severity === 'error');
+  if (errors.length > 0) {
+    throw new ValidationError(errors[0].code, errors[0].message, {
+      field: errors[0].field,
+      issues: errors,
+      context: { filename: name },
+    });
+  }
+  return parsed;
+}
