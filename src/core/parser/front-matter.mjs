@@ -43,3 +43,15 @@ function parseScalar(raw, line, path) {
   }
   return value;
 }
+
+function stripComments(raw) {
+  const trimmed = raw.trimStart();
+  if (trimmed.startsWith('#')) return '';
+  return raw;
+}
+
+/**
+ * Parse a YAML-subset Front Matter header (`---` fenced key: value lines).
+ * Comments and blank lines are ignored. Never throws: all anomalies are
+ * collected into `issues` with stable codes and line numbers.
+ */
