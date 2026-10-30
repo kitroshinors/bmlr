@@ -36,3 +36,34 @@ export function isValidIsoDate(value) {
   );
 }
 
+function requireString(data, field, path, issues, maxLength, maxCode) {
+  const value = data[field];
+  if (value === undefined || value === null || String(value).trim() === '') {
+    issues.push(createIssue('MISSING_REQUIRED_FIELD', {
+      message: `Required field '${field}' is missing or empty`,
+      path,
+      field,
+    }));
+    return null;
+  }
+  if (typeof value !== 'string') {
+    issues.push(createIssue('INVALID_TOPIC', {
+      message: `Field '${field}' must be a string`,
+      path,
+      field,
+      context: { type: typeof value },
+    }));
+    return null;
+  }
+  const trimmed = value.trim();
+  if (trimmed.length > maxLength) {
+    issues.push(createIssue(maxCode, {
+      message: `Field '${field}' exceeds ${maxLength} characters`,
+      path,
+      field,
+      context: { length: trimmed.length, max: maxLength },
+    }));
+  }
+  return trimmed;
+}
+
