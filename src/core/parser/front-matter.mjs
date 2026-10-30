@@ -152,3 +152,16 @@ export function parseFrontMatter(text, path = null) {
   }
   return result;
 }
+
+/** Serialize metadata back into a canonical Front Matter header + body. */
+export function stringifyFrontMatter(data, body = '') {
+  const keys = Object.keys(data).sort();
+  const lines = [FRONT_MATTER_DELIMITER];
+  for (const key of keys) {
+    const value = data[key];
+    if (value === null || value === undefined) continue;
+    lines.push(`${key}: ${JSON.stringify(String(value))}`);
+  }
+  lines.push(FRONT_MATTER_DELIMITER);
+  return `${lines.join('\n')}\n${body.replace(/^\n/u, '')}`;
+}
