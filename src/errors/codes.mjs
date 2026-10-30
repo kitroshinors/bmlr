@@ -74,3 +74,12 @@ export const ERROR_CODE_META = Object.freeze({
   REPORT_WRITE_FAILED: { severity: SEVERITY.ERROR, category: ERROR_CATEGORIES.IO },
   INVALID_OPTION: { severity: SEVERITY.ERROR, category: ERROR_CATEGORIES.IO },
 });
+
+export const ERROR_CODES = Object.freeze(Object.keys(ERROR_CODE_META));
+
+export function assertErrorCode(code) {
+  if (!Object.hasOwn(ERROR_CODE_META, code)) {
+    throw new TypeError(`Unknown validation error code: ${String(code)}`);
+  }
+  return ERROR_CODE_META[code];
+}
