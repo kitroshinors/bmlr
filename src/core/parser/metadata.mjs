@@ -67,3 +67,83 @@ function requireString(data, field, path, issues, maxLength, maxCode) {
   return trimmed;
 }
 
+function parseKeywordList(value, path, issues, rules) {
+  let rawItems;
+  if (Array.isArray(value)) {
+    rawItems = value;
+  } else if (typeof value === 'string') {
+    rawItems = value.split(/[|;]/u);
+  } else {
+    issues.push(createIssue('INVALID_KEYWORDS', {
+      message: "Field 'keywords' must be an array or a pipe/semicolon separated string",
+      path,
+      field: 'keywords',
+      context: { type: typeof value },
+    }));
+    return [];
+  }
+
+  if (rawItems.length < rules.minKeywords || rawItems.length > rules.maxKeywords) {
+    issues.push(createIssue('KEYWORD_COUNT_OUT_OF_RANGE', {
+      message: `Keyword count must be between ${rules.minKeywords} and ${rules.maxKeywords}`,
+      path,
+      field: 'keywords',
+      context: { count: rawItems.length, min: rules.minKeywords, max: rules.maxKeywords },
+    }));
+  }
+
+  const keywords = [];
+  const seen = new Set();
+  for (const item of rawItems) {
+    if (typeof item !== 'string') {
+      issues.push(createIssue('INVALID_KEYWORDS', {
+        message: 'Every keyword must be a string',
+        path,
+        field: 'keywords',
+      }));
+      continue;
+    }
+    const keyword = item.trim();
+    if (keyword.length === 0 || FORBIDDEN_KEYWORD_CHARS.test(keyword)) {
+      issues.push(createIssue('INVALID_KEYWORDS', {
+        message: 'Keyword is empty or contains forbidden characters (, : ; newline)',
+        path,
+        field: 'keywords',
+        context: { keyword: keyword.slice(0, 80) },
+      }));
+      continue;
+    }
+    if (keyword.length > rules.maxKeywordLength) {
+      issues.push(createIssue('KEYWORD_TOO_LONG', {
+        message: `Keyword exceeds ${rules.maxKeywordLength} characters`,
+        path,
+        field: 'keywords',
+        context: { length: keyword.length, max: rules.maxKeywordLength },
+      }));
+    }
+    const key = normalizeIdentity(keyword);
+    if (seen.has(key)) {
+      issues.push(createIssue('DUPLICATE_KEYWORD', {
+        message: `Duplicate keyword: ${keyword}`,
+        path,
+        field: 'keywords',
+        context: { keyword },
+      }));
+      continue;
+    }
+    seen.add(key);
+    keywords.push(keyword);
+  }
+  return keywords;
+}
+
+function inAllowList(value, list) {
+  if (list === null) return true;
+  const normalized = new Set([...list].map((item) => normalizeIdentity(item)));
+  return normalized.has(normalizeIdentity(value));
+}
+
+/**
+ * Validate Front Matter metadata against config/content.schema.json rules.
+ * Cross-checks against the parsed filename when provided.
+ */
