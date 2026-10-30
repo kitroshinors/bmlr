@@ -147,3 +147,102 @@ function inAllowList(value, list) {
  * Validate Front Matter metadata against config/content.schema.json rules.
  * Cross-checks against the parsed filename when provided.
  */
+export function validateMetadata(data, options = {}) {
+  const rules = { ...DEFAULT_METADATA_RULES, ...options };
+  const issues = [];
+  const path = options.path ?? null;
+  const filename = options.filename ?? null;
+  const source = data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+
+  const title = requireString(source, 'title', path, issues, rules.maxTitleLength, 'TOPIC_TOO_LONG');
+  const column = requireString(source, 'column', path, issues, rules.maxColumnLength, 'COLUMN_TOO_LONG');
+  const publisher = requireString(source, 'source', path, issues, rules.maxSourceLength, 'PUBLISHER_TOO_LONG');
+
+  let date = null;
+  const rawDate = source.date;
+  if (rawDate === undefined || rawDate === null || String(rawDate).trim() === '') {
+    issues.push(createIssue('MISSING_REQUIRED_FIELD', {
+      message: "Required field 'date' is missing or empty",
+      path,
+      field: 'date',
+    }));
+  } else if (!isValidIsoDate(String(rawDate).trim())) {
+    issues.push(createIssue('INVALID_DATE', {
+      message: `Invalid calendar date: ${String(rawDate).trim()}`,
+      path,
+      field: 'date',
+      context: { value: String(rawDate).trim(), expected: 'YYYY-MM-DD' },
+    }));
+  } else {
+    date = String(rawDate).trim();
+    const year = Number(date.slice(0, 4));
+    if (year < rules.minYear || year > rules.maxYear) {
+      issues.push(createIssue('INVALID_DATE', {
+        message: `Date year ${year} outside allowed range ${rules.minYear}-${rules.maxYear}`,
+        path,
+        field: 'date',
+        context: { year, minYear: rules.minYear, maxYear: rules.maxYear },
+      }));
+    }
+  }
+
+  const keywords = parseKeywordList(source.keywords, path, issues, rules);
+
+  if (column && !inAllowList(column, rules.allowedColumns)) {
+    issues.push(createIssue('DISALLOWED_COLUMN', {
+      message: `Column is not in the allow list: ${column}`,
+      path,
+      field: 'column',
+      context: { column },
+    }));
+  }
+  if (publisher && !inAllowList(publisher, rules.allowedSources)) {
+    issues.push(createIssue('DISALLOWED_SOURCE', {
+      message: 'Source is not in the allow list',
+      path,
+      field: 'source',
+      context: { source: publisher },
+    }));
+  }
+
+  if (filename) {
+    if (date && filename.year && date.slice(0, 4) !== filename.year && !rules.allowYearMismatch) {
+      issues.push(createIssue('DATE_YEAR_MISMATCH', {
+        message: `Front Matter year ${date.slice(0, 4)} differs from filename year ${filename.year}`,
+        path,
+        field: 'date',
+        context: { frontMatterYear: date.slice(0, 4), filenameYear: filename.year },
+      }));
+    }
+    if (title && filename.topic && normalizeIdentity(title) !== normalizeIdentity(filename.topic)) {
+      issues.push(createIssue('TOPIC_MISMATCH', {
+        message: 'Front Matter title differs from filename topic',
+        path,
+        field: 'title',
+        context: { title, filenameTopic: filename.topic },
+      }));
+    }
+    if (column && filename.column && normalizeIdentity(column) !== normalizeIdentity(filename.column)) {
+      issues.push(createIssue('INVALID_COLUMN', {
+        message: 'Front Matter column differs from filename column',
+        path,
+        field: 'column',
+        context: { column, filenameColumn: filename.column },
+      }));
+    }
+    if (publisher && filename.publisher && normalizeIdentity(publisher) !== normalizeIdentity(filename.publisher)) {
+      issues.push(createIssue('INVALID_SOURCE', {
+        message: 'Front Matter source differs from filename publisher',
+        path,
+        field: 'source',
+        context: { source: publisher, filenamePublisher: filename.publisher },
+      }));
+    }
+  }
+
+  return {
+    metadata: { title, date, column, keywords, source: publisher },
+    issues,
+    ok: issues.every((issue) => issue.severity !== SEVERITY.ERROR),
+  };
+}
