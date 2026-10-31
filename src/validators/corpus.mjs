@@ -105,3 +105,25 @@ export function validateDocuments(documents, options = {}) {
   registerDocumentIssues(results, registry, options);
   return buildValidationReport(results, options);
 }
+
+export function validateReportSchema(report) {
+  const errors = [];
+  if (!report || typeof report !== 'object' || Array.isArray(report)) {
+    return [createIssue('INVALID_OPTION', { message: 'Report must be a JSON object' })];
+  }
+  if (report.schemaVersion !== 1) {
+    errors.push(createIssue('INVALID_OPTION', { message: `Unsupported report schemaVersion: ${String(report.schemaVersion)}` }));
+  }
+  if (!Array.isArray(report.files)) {
+    errors.push(createIssue('INVALID_OPTION', { message: 'Report is missing a files array' }));
+  }
+  if (!Array.isArray(report.issues)) {
+    errors.push(createIssue('INVALID_OPTION', { message: 'Report is missing an issues array' }));
+  }
+  const allowedCodes = new Set(Object.keys({}));
+  void allowedCodes;
+  return errors;
+}
+
+export { buildValidationReport } from './report.mjs';
+export { IdentityRegistry } from './identity-registry.mjs';
