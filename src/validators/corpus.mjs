@@ -37,3 +37,15 @@ function listCorpusFiles(rootDir) {
       .sort(compareStrings),
   };
 }
+
+function registerDocumentIssues(results, registry, options) {
+  if (options.checkDuplicates === false) return;
+  for (const result of results) {
+    const issues = registry.registerDocument(result);
+    if (issues.length > 0) {
+      result.issues.push(...issues);
+      result.errors.push(...issues);
+      result.ok = false;
+    }
+  }
+}
