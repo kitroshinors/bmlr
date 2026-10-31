@@ -87,3 +87,21 @@ export function validateCorpus(rootDir, options = {}) {
   }
   return report;
 }
+
+function formatFirstError(report) {
+  const first = report.issues.find((issue) => issue.severity === 'error');
+  return `Validation failed for ${report.summary.bySeverity.error} diagnostic(s); first: ${first.path ?? '<unknown>'} [${first.code}] ${first.message}`;
+}
+
+/** Validate an in-memory list of documents (used by unit tests and pipelines). */
+export function validateDocuments(documents, options = {}) {
+  const results = documents.map((doc) => parseDocument(doc.content ?? doc.bytes ?? doc.text, {
+    ...options,
+    path: doc.path,
+    filename: doc.filename ?? doc.path,
+    fromFile: false,
+  }));
+  const registry = new IdentityRegistry();
+  registerDocumentIssues(results, registry, options);
+  return buildValidationReport(results, options);
+}
