@@ -115,3 +115,31 @@ export function formatIssue(issue) {
  * Typed exception carrying a stable code and structured context.
  * Used for fatal parser/IO failures and for strict-mode validation failures.
  */
+export class ValidationError extends Error {
+  constructor(code, message, options = {}) {
+    assertErrorCode(code);
+    super(message, options.cause === undefined ? undefined : { cause: options.cause });
+    this.name = 'ValidationError';
+    this.code = code;
+    this.path = options.path;
+    this.field = options.field;
+    this.context = options.context ?? {};
+    this.issues = options.issues ?? [createIssue(code, {
+      message,
+      path: options.path,
+      field: options.field,
+      context: options.context,
+    })];
+  }
+
+  toJSON() {
+    return {
+      code: this.code,
+      message: this.message,
+      path: this.path ?? null,
+      field: this.field ?? null,
+      context: this.context,
+      issues: this.issues,
+    };
+  }
+}
