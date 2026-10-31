@@ -49,3 +49,41 @@ function registerDocumentIssues(results, registry, options) {
     }
   }
 }
+
+/**
+ * Validate every Markdown document in `rootDir` and return a deterministic
+ * machine-readable report. When `strict` is true, fatal ValidationError is
+ * raised if any error-severity issue exists.
+ */
+export function validateCorpus(rootDir, options = {}) {
+  const { root, names } = listCorpusFiles(rootDir);
+  const registry = new IdentityRegistry();
+  const results = [];
+
+  for (const name of names) {
+    let bytes;
+    try {
+      bytes = readFileSync(join(root, name));
+    } catch (error) {
+      throw new ValidationError('FILE_READ_FAILED', `Cannot read Markdown file: ${name}`, {
+        path: name,
+        cause: error,
+      });
+    }
+    results.push(parseDocument(bytes, { ...options, path: name, fromFile: false }));
+  }
+
+  registerDocumentIssues(results, registry, options);
+  const report = buildValidationReport(results, { ...options, root });
+
+  if (options.strict && report.summary.bySeverity.error > 0) {
+    const firstError = report.issues.find((issue) => issue.severity === 'error');
+    throw new ValidationError(firstError.code, formatFirstError(report), {
+      path: firstError.path,
+      field: firstError.field,
+      issues: report.issues.filter((issue) => issue.severity === 'error'),
+      context: { root, summary: report.summary },
+    });
+  }
+  return report;
+}
