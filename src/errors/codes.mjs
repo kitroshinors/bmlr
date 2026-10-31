@@ -83,3 +83,35 @@ export function assertErrorCode(code) {
   }
   return ERROR_CODE_META[code];
 }
+
+/**
+ * Create a serializable diagnostic object. Undefined metadata is omitted so
+ * reports stay compact and deterministic.
+ */
+export function createIssue(code, details = {}) {
+  const meta = assertErrorCode(code);
+  const issue = {
+    code,
+    severity: details.severity ?? meta.severity,
+    category: meta.category,
+    message: details.message ?? code,
+  };
+  if (details.path !== undefined) issue.path = details.path;
+  if (details.field !== undefined) issue.field = details.field;
+  if (details.line !== undefined) issue.line = details.line;
+  if (details.column !== undefined) issue.column = details.column;
+  if (details.context !== undefined) issue.context = details.context;
+  return issue;
+}
+
+export function formatIssue(issue) {
+  const location = [issue.path, issue.field, issue.line !== undefined ? `L${issue.line}` : null]
+    .filter(Boolean)
+    .join(':');
+  return `[${issue.severity.toUpperCase()} ${issue.code}] ${location ? `${location}: ` : ''}${issue.message}`;
+}
+
+/**
+ * Typed exception carrying a stable code and structured context.
+ * Used for fatal parser/IO failures and for strict-mode validation failures.
+ */
