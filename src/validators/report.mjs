@@ -89,3 +89,18 @@ export function formatReportText(report, limit = 50) {
   }
   return lines.join('\n');
 }
+
+export function writeValidationReport(report, outPath) {
+  const target = resolve(outPath);
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    writeFileSync(`${target}.tmp`, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
+    renameSync(`${target}.tmp`, target);
+  } catch (error) {
+    throw new ValidationError('REPORT_WRITE_FAILED', `Cannot write validation report: ${target}`, {
+      path: target,
+      cause: error,
+    });
+  }
+  return target;
+}
