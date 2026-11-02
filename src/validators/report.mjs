@@ -22,3 +22,56 @@ function summarizeIssues(issues) {
 /**
  * Build a deterministic, machine-readable validation report.
  */
+export function buildValidationReport(results, options = {}) {
+  const schemaVersion = options.schemaVersion ?? REPORT_SCHEMA_VERSION;
+  const issues = [];
+  const files = [];
+
+  for (const result of results) {
+    const file = {
+      path: result.path ?? null,
+      ok: result.ok ?? result.issues.every((issue) => issue.severity !== SEVERITY.ERROR),
+      encoding: result.encoding ?? null,
+      byteLength: result.byteLength ?? null,
+      identityKey: result.identityKey ?? null,
+      metadata: result.metadata ?? null,
+      filename: result.filename
+        ? {
+            year: result.filename.year,
+            column: result.filename.column,
+            topic: result.filename.topic,
+            publisher: result.filename.publisher,
+          }
+        : null,
+      issues: result.issues ?? [],
+    };
+    files.push(file);
+    issues.push(...file.issues);
+  }
+
+  files.sort((a, b) => String(a.path ?? '').localeCompare(String(b.path ?? ''), 'en'));
+  issues.sort((a, b) => {
+    const pathDiff = String(a.path ?? '').localeCompare(String(b.path ?? ''), 'en');
+    if (pathDiff !== 0) return pathDiff;
+    const codeDiff = a.code.localeCompare(b.code, 'en');
+    if (codeDiff !== 0) return codeDiff;
+    return (a.line ?? 0) - (b.line ?? 0);
+  });
+
+  const summary = {
+    totalFiles: files.length,
+    validFiles: files.filter((file) => file.ok).length,
+    invalidFiles: files.filter((file) => !file.ok).length,
+    totalIssues: issues.length,
+    ...summarizeIssues(issues),
+  };
+
+  return {
+    schemaVersion,
+    generatedBy: options.generatedBy ?? 'src/validators/corpus.mjs',
+    root: options.root ?? null,
+    summary,
+    files,
+    issues,
+  };
+}
