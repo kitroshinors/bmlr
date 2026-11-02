@@ -75,3 +75,17 @@ export function buildValidationReport(results, options = {}) {
     issues,
   };
 }
+
+export function formatReportText(report, limit = 50) {
+  const lines = [
+    `Validation: ${report.summary.validFiles}/${report.summary.totalFiles} files valid, ` +
+      `${report.summary.bySeverity.error} error(s), ${report.summary.bySeverity.warning} warning(s)`,
+  ];
+  for (const issue of report.issues.slice(0, limit)) {
+    lines.push(`  ${formatIssue(issue)}`);
+  }
+  if (report.issues.length > limit) {
+    lines.push(`  ... and ${report.issues.length - limit} more diagnostic(s)`);
+  }
+  return lines.join('\n');
+}
