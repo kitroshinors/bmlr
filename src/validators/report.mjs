@@ -104,3 +104,21 @@ export function writeValidationReport(report, outPath) {
   }
   return target;
 }
+
+export function readValidationReport(reportPath) {
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync(resolve(reportPath), 'utf8'));
+  } catch (error) {
+    throw new ValidationError('FILE_READ_FAILED', `Cannot read validation report: ${reportPath}`, {
+      path: reportPath,
+      cause: error,
+    });
+  }
+  if (!raw || typeof raw !== 'object' || raw.schemaVersion !== REPORT_SCHEMA_VERSION || !Array.isArray(raw.files)) {
+    throw new ValidationError('INVALID_OPTION', `Unsupported validation report format: ${reportPath}`, {
+      path: reportPath,
+    });
+  }
+  return raw;
+}
