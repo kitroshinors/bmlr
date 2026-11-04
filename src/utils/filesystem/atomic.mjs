@@ -9,3 +9,38 @@ import { assertWritablePath } from './paths.mjs';
  * diagnostic is attached to the thrown ValidationError so callers can report
  * the leftover temp path for manual recovery.
  */
+export function writeJsonAtomic(outPath, value, options = {}) {
+  const target = assertWritablePath(outPath);
+  const temp = options.tempPath
+    ? assertWritablePath(options.tempPath)
+    : resolve(dirname(target), `.${basename(target)}.${process.pid}.${Date.now()}.tmp`);
+  const issues = [];
+  try {
+    mkdirSync(dirname(target), { recursive: true });
+    const payload = `${JSON.stringify(value, null, 2)}\n`;
+    writeFileSync(temp, payload, 'utf8');
+    renameSync(temp, target);
+    return { path: target, tempPath: temp, bytes: Buffer.byteLength(payload, 'utf8'), issues };
+  } catch (error) {
+    let cleanupFailed = false;
+    if (existsSync(temp)) {
+      try {
+        rmSync(temp, { force: true });
+      } catch (cleanupError) {
+        cleanupFailed = true;
+        issues.push(createIssue('ATOMIC_TEMP_CLEANUP_FAILED', {
+          message: `Cannot remove temporary file: ${temp}`,
+          path: temp,
+          context: { cause: String(cleanupError?.message ?? cleanupError) },
+        }));
+      }
+    }
+    const code = options.errorCode ?? 'ATOMIC_WRITE_FAILED';
+    throw new ValidationError(code, `Cannot write ${target}: ${error.message}`, {
+      path: target,
+      cause: error,
+      issues,
+      context: { tempPath: temp, cleanupFailed },
+    });
+  }
+}
