@@ -41,3 +41,34 @@ export function normalizeUnicode(text, form = DEFAULT_NORMALIZATION_FORM) {
 }
 
 /** Normalize full-width ASCII-like characters, colons, dashes and whitespace. */
+export function normalizeText(input, options = {}) {
+  const form = options.form ?? DEFAULT_NORMALIZATION_FORM;
+  if (typeof input !== 'string') {
+    return {
+      text: '',
+      original: typeof input === 'string' ? input : String(input ?? ''),
+      bomStripped: false,
+      normalized: false,
+      issues: [createIssue('INVALID_OPTION', { message: 'Text must be a string' })],
+    };
+  }
+  const bomStripped = input.charCodeAt(0) === 0xfeff;
+  let text = normalizeUnicode(input, form)
+    .replace(/\r\n?/gu, '\n')
+    .replace(new RegExp(FULLWIDTH_SPACE, 'gu'), ' ')
+    .replace(new RegExp(FULLWIDTH_COLON, 'gu'), HALFWIDTH_COLON)
+    .replace(new RegExp(`${FULLWIDTH_HYPHEN}|${FULLWIDTH_DASH}`, 'gu'), '-')
+    .replace(/[ \t]+/gu, ' ')
+    .replace(/ *\n */gu, '\n')
+    .trim();
+  if (options.lowercase) text = text.toLowerCase();
+  return {
+    text,
+    original: input,
+    bomStripped,
+    normalized: text !== input,
+    issues: [],
+  };
+}
+
+/** Normalize a filename segment while flagging illegal path characters. */
