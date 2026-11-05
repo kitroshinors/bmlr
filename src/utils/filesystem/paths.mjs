@@ -11,3 +11,43 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/iu;
  * Returns a list of diagnostics rather than throwing so callers can isolate
  * an individual document failure.
  */
+export function inspectPathSegment(segment, label = 'path segment') {
+  const issues = [];
+  if (typeof segment !== 'string' || segment.length === 0) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', { message: `${label} must be a non-empty string` }));
+    return issues;
+  }
+  if (segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\') || segment.includes('\0')) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', {
+      message: `${label} contains path separators or dot segments`,
+      context: { segment },
+    }));
+    return issues;
+  }
+  const invalid = [...segment.matchAll(ILLEGAL_WINDOWS_CHARS)].map((match) => match[0]);
+  if (invalid.length > 0) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', {
+      message: `${label} contains illegal characters: ${[...new Set(invalid)].join(' ')}`,
+      context: { characters: [...new Set(invalid)] },
+    }));
+  }
+  if (WINDOWS_RESERVED.test(segment)) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', {
+      message: `${label} uses a reserved device name`,
+      context: { segment },
+    }));
+  }
+  if (segment.endsWith(' ') || segment.endsWith('.')) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', {
+      message: `${label} must not end with a space or dot`,
+      context: { segment },
+    }));
+  }
+  if (Buffer.byteLength(segment, 'utf8') > MAX_FILENAME_BYTES) {
+    issues.push(createIssue('INVALID_FILENAME', {
+      message: `${label} exceeds ${MAX_FILENAME_BYTES} UTF-8 bytes`,
+      context: { bytes: Buffer.byteLength(segment, 'utf8'), max: MAX_FILENAME_BYTES },
+    }));
+  }
+  return issues;
+}
