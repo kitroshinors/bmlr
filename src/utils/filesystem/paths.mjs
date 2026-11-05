@@ -65,3 +65,29 @@ export function assertSafeSegment(segment, code = 'ILLEGAL_PATH_CHARACTER') {
  * only safe segments. Uses path.resolve + boundary comparison so `..` and
  * absolute-path injection cannot escape the repository root.
  */
+export function resolveSafePath(rootDir, ...segments) {
+  const root = resolve(rootDir);
+  const issues = [];
+  for (let i = 0; i < segments.length; i += 1) {
+    issues.push(...inspectPathSegment(segments[i], `segment ${i + 1}`).map((issue) => ({
+      ...issue,
+      context: { ...issue.context, position: i },
+    })));
+  }
+  if (issues.length > 0) {
+    throw new ValidationError(issues[0].code, issues[0].message, { issues });
+  }
+  const target = resolve(root, ...segments);
+  const boundary = root.endsWith(sep) ? root : `${root}${sep}`;
+  if (target !== root && !target.startsWith(boundary)) {
+    throw new ValidationError('ILLEGAL_PATH_CHARACTER', `Target path escapes root: ${segments.join('/')}`);
+  }
+  if (target.length > MAX_PATH_LENGTH) {
+    throw new ValidationError('ILLEGAL_PATH_CHARACTER', `Target path exceeds ${MAX_PATH_LENGTH} characters`, {
+      context: { length: target.length, max: MAX_PATH_LENGTH },
+    });
+  }
+  return target;
+}
+
+/** Return a POSIX-style relative path for a set of safe segments. */
