@@ -51,3 +51,17 @@ export function inspectPathSegment(segment, label = 'path segment') {
   }
   return issues;
 }
+
+export function assertSafeSegment(segment, code = 'ILLEGAL_PATH_CHARACTER') {
+  const issues = inspectPathSegment(segment);
+  if (issues.length > 0) {
+    throw new ValidationError(code, issues[0].message, { issues });
+  }
+  return segment;
+}
+
+/**
+ * Validate that a relative target path stays inside `rootDir` and contains
+ * only safe segments. Uses path.resolve + boundary comparison so `..` and
+ * absolute-path injection cannot escape the repository root.
+ */
