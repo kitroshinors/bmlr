@@ -24,3 +24,20 @@ const WINDOWS_RESERVED = /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/iu;
  * Strip a UTF-8 BOM (including BOMs introduced by repeated normalization)
  * and normalize Unicode width/compatibility variants deterministically.
  */
+export function stripBom(text) {
+  if (typeof text !== 'string') return '';
+  let result = text;
+  while (result.startsWith('\ufeff')) {
+    result = result.slice(1);
+  }
+  return result;
+}
+
+export function normalizeUnicode(text, form = DEFAULT_NORMALIZATION_FORM) {
+  if (typeof text !== 'string') {
+    throw new ValidationError('INVALID_OPTION', 'Text to normalize must be a string');
+  }
+  return stripBom(text).normalize(form);
+}
+
+/** Normalize full-width ASCII-like characters, colons, dashes and whitespace. */
