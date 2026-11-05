@@ -91,3 +91,31 @@ export function resolveSafePath(rootDir, ...segments) {
 }
 
 /** Return a POSIX-style relative path for a set of safe segments. */
+export function safeRelativePath(...segments) {
+  for (const segment of segments) {
+    const issues = inspectPathSegment(segment);
+    if (issues.length > 0) {
+      throw new ValidationError(issues[0].code, issues[0].message, { issues });
+    }
+  }
+  return segments.join('/');
+}
+
+/** Validate a caller-supplied absolute or relative output path. */
+export function assertWritablePath(outPath) {
+  if (typeof outPath !== 'string' || outPath.trim() === '' || outPath.includes('\0')) {
+    throw new ValidationError('INVALID_OPTION', 'Output path must be a non-empty string without NUL bytes');
+  }
+  if (outPath.includes('\uffff')) {
+    throw new ValidationError('INVALID_OPTION', 'Output path contains invalid sentinel characters');
+  }
+  const resolved = resolve(outPath);
+  if (isAbsolute(outPath) && resolved === resolve('/')) {
+    throw new ValidationError('INVALID_OPTION', 'Output path must be a file, not a filesystem root');
+  }
+  const base = outPath.split(/[\\/]/u).pop() ?? '';
+  if (base === '.' || base === '..') {
+    throw new ValidationError('INVALID_OPTION', 'Output path must name a file');
+  }
+  return resolved;
+}
