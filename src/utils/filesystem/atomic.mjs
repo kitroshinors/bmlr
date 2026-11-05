@@ -44,3 +44,9 @@ export function writeJsonAtomic(outPath, value, options = {}) {
     });
   }
 }
+
+/**
+ * Recover from an interrupted atomic write: a stale `.tmp` sibling is removed
+ * when the final target exists and is valid, or reported for manual inspection
+ * when the target is missing. Never deletes the committed target.
+ */
