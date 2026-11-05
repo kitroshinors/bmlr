@@ -100,3 +100,16 @@ export function recoverTempFiles(outPath, options = {}) {
   }
   return { target, recovered, issues };
 }
+
+function requireRead(path) {
+  // Lazy require avoids an extra top-level import while keeping recovery cheap.
+  return globalThis.__bmlrReadFileSync
+    ? globalThis.__bmlrReadFileSync(path, 'utf8')
+    : readUtf8(path);
+}
+
+function readUtf8(path) {
+  return readFileSyncStrict(path);
+}
+
+import { readFileSync as readFileSyncStrict } from 'node:fs';
