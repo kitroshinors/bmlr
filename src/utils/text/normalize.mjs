@@ -105,3 +105,38 @@ export function normalizeFilenameSegment(input, options = {}) {
  * Returns both the normalized title and a `TITLE_TRUNCATED` diagnostic when
  * truncation occurred.
  */
+export function normalizeTitle(input, options = {}) {
+  const maxLength = options.maxLength ?? TEXT_LIMITS.maxTitleLength;
+  const maxCodePoints = options.maxCodePoints ?? TEXT_LIMITS.maxTitleCodePoints;
+  if (!Number.isInteger(maxLength) || maxLength < 1 || !Number.isInteger(maxCodePoints) || maxCodePoints < 1) {
+    throw new ValidationError('INVALID_OPTION', 'Title length limits must be positive integers');
+  }
+  const normalized = normalizeText(input ?? '');
+  const issues = [...normalized.issues];
+  let text = normalized.text.replace(/\s+/gu, ' ').trim();
+  const originalLength = [...text].length;
+  const effectiveLimit = Math.min(maxLength, maxCodePoints);
+  if (originalLength > effectiveLimit) {
+    const chars = [...text];
+    text = `${chars.slice(0, Math.max(1, effectiveLimit - 1)).join('')}\u2026`;
+    issues.push(createIssue('TITLE_TRUNCATED', {
+      message: `Title truncated from ${originalLength} to ${[...text].length} characters`,
+      field: 'title',
+      context: { originalLength, truncatedLength: [...text].length, maxLength: effectiveLimit },
+    }));
+  }
+  return {
+    title: text,
+    truncated: issues.some((issue) => issue.code === 'TITLE_TRUNCATED'),
+    issues,
+    bomStripped: normalized.bomStripped,
+  };
+}
+
+/** Collapse a raw diagnostic message into one bounded, single-line string. */
+export function formatDiagnosticMessage(message, maxLength = TEXT_LIMITS.maxDiagnosticLength) {
+  const normalized = normalizeText(message ?? '');
+  const singleLine = (normalized.text || 'Unknown error').replace(/\s+/gu, ' ');
+  const chars = [...singleLine];
+  return chars.length <= maxLength ? singleLine : `${chars.slice(0, Math.max(1, maxLength - 1)).join('')}\u2026`;
+}
