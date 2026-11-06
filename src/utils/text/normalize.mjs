@@ -72,3 +72,36 @@ export function normalizeText(input, options = {}) {
 }
 
 /** Normalize a filename segment while flagging illegal path characters. */
+export function normalizeFilenameSegment(input, options = {}) {
+  const maxLength = options.maxLength ?? TEXT_LIMITS.maxSegmentLength;
+  const normalized = normalizeText(input ?? '');
+  const text = normalized.text;
+  const issues = [...normalized.issues];
+  const illegal = [...text.matchAll(ILLEGAL_FILENAME_CHARS)].map((m) => m[0]);
+  if (illegal.length > 0) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', {
+      message: `Filename contains illegal characters: ${[...new Set(illegal)].join(' ')}`,
+      context: { characters: [...new Set(illegal)].map((ch) => `U+${ch.codePointAt(0).toString(16).toUpperCase().padStart(4, '0')}`) },
+    }));
+  }
+  if (text === '.' || text === '..') {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', { message: 'Filename must not be a dot segment' }));
+  }
+  if (WINDOWS_RESERVED.test(text)) {
+    issues.push(createIssue('ILLEGAL_PATH_CHARACTER', { message: 'Filename uses a reserved device name' }));
+  }
+  if (text.length > maxLength) {
+    issues.push(createIssue('INVALID_FILENAME', {
+      message: `Filename exceeds ${maxLength} characters`,
+      context: { length: text.length, max: maxLength },
+    }));
+  }
+  return { text, issues, bomStripped: normalized.bomStripped };
+}
+
+/**
+ * Normalize a document title: remove BOM, apply NFKC, collapse whitespace,
+ * then truncate oversized titles at a grapheme-safe boundary with an ellipsis.
+ * Returns both the normalized title and a `TITLE_TRUNCATED` diagnostic when
+ * truncation occurred.
+ */
