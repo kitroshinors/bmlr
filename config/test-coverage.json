@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "description": "Coverage thresholds and required surface areas for the unit test suite",
+  "testGlob": "tests/unit/*.test.mjs",
+  "legacyTestGlob": "test/*.test.mjs",
+  "fixtureDir": "tests/fixtures",
+  "thresholds": {
+    "lines": 70,
+    "branches": 60,
+    "functions": 75
+  },
+  "requiredAreas": [
+    "parser",
+    "validator",
+    "normalize",
+    "index",
+    "query"
+  ],
+  "minTestCases": 60
+}
