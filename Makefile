@@ -9,7 +9,7 @@ UNIT_TESTS := $(ROOT)/tests/unit/*.test.mjs
 LEGACY_TESTS := $(ROOT)/test/*.test.mjs
 COVERAGE_CONFIG := $(ROOT)/config/test-coverage.json
 
-.PHONY: all help manifest check-manifest test check verify clean
+.PHONY: all help manifest check-manifest test test-unit test-legacy test-coverage check verify clean
 
 all: check
 
