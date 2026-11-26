@@ -5,6 +5,9 @@ NODE ?= node
 ROOT := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
 SCRIPT := $(ROOT)/scripts/build-manifest.mjs
 MANIFEST := $(ROOT)/config/content-manifest.json
+UNIT_TESTS := $(ROOT)/tests/unit/*.test.mjs
+LEGACY_TESTS := $(ROOT)/test/*.test.mjs
+COVERAGE_CONFIG := $(ROOT)/config/test-coverage.json
 
 .PHONY: all help manifest check-manifest test check verify clean
 
