@@ -32,7 +32,16 @@ check-manifest:
 	$(NODE) "$(SCRIPT)" --root "$(ROOT)" --out "$(MANIFEST)" --check
 
 test:
-	$(NODE) --test "$(ROOT)/test"/*.test.mjs
+	$(NODE) --test "$(LEGACY_TESTS)" "$(UNIT_TESTS)"
+
+test-unit:
+	$(NODE) --test "$(UNIT_TESTS)"
+
+test-legacy:
+	$(NODE) --test "$(LEGACY_TESTS)"
+
+test-coverage:
+	$(NODE) --experimental-test-coverage --test "$(LEGACY_TESTS)" "$(UNIT_TESTS)"
 
 check: test check-manifest
 
