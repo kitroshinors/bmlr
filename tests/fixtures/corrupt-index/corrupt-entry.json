@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "generator": "scripts/build-manifest.mjs",
+  "counts": { "totalFiles": 1, "years": 1, "columns": 1, "publishers": 1, "unparsedFilenames": 0 },
+  "byYear": { "2026": 1 },
+  "byColumn": { "甲栏目": 1 },
+  "byPublisher": { "媒体X": 1 },
+  "warnings": [],
+  "entries": [
+    {
+      "path": "2026甲栏目：主题A-媒体X.md",
+      "name": "2026甲栏目：主题A-媒体X.md",
+      "year": "2026",
+      "column": "甲栏目",
+      "topic": "主题A",
+      "publisher": "媒体X",
+      "sizeBytes": 999,
+      "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+    }
+  ]
+}
