@@ -50,3 +50,68 @@ test('parseFilenameStrict records missing year as a warning and enforces require
   assert.deepEqual(codes(strict.issues), ['INVALID_YEAR']);
   assert.equal(strict.issues[0].severity, 'error');
 });
+
+test('parseFilenameStrict rejects control characters, separators, length and extension', () => {
+  assert.deepEqual(codes(parseFilenameStrict('').issues), ['INVALID_FILENAME']);
+  assert.deepEqual(codes(parseFilenameStrict(null).issues), ['INVALID_FILENAME']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题\0-媒体.md').issues), ['UNSAFE_FILENAME']);
+  assert.deepEqual(codes(parseFilenameStrict('dir/2026栏目：主题-媒体.md').issues), ['UNSAFE_FILENAME']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题-媒体.txt').issues), ['INVALID_EXTENSION']);
+
+  const oversized = parseFilenameStrict(`${'2026栏目：'.padEnd(260, '主')}-媒体.md`);
+  assert.deepEqual(codes(oversized.issues), ['INVALID_FILENAME']);
+  assert.equal(oversized.issues[0].context.max, 255);
+});
+
+test('parseFilenameStrict reports pattern, segment, year and length anomalies', () => {
+  assert.deepEqual(codes(parseFilenameStrict('2026无分隔符.md').issues), ['FILENAME_PATTERN_MISMATCH']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题-.md').issues), ['EMPTY_PUBLISHER']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：-媒体.md').issues), ['EMPTY_TOPIC']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：-主题-媒体.md').issues), ['EMPTY_TOPIC', 'EMPTY_TOPIC']);
+  assert.deepEqual(codes(parseFilenameStrict('1980栏目：主题-媒体.md').issues), ['INVALID_YEAR']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题-媒体.md', { minYear: 2030 })).issues, ['INVALID_YEAR']);
+
+  const long = parseFilenameStrict('2026栏目：' + '主'.repeat(161) + '-媒体.md');
+  assert.ok(codes(long.issues).includes('TOPIC_TOO_LONG'));
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题-媒体.md', { allowedColumns: ['其他栏目'] }).issues), ['DISALLOWED_COLUMN']);
+  assert.deepEqual(codes(parseFilenameStrict('2026栏目：主题-媒体.md', { allowedPublishers: ['其他媒体'] }).issues), ['DISALLOWED_SOURCE']);
+});
+
+test('parseFilenameStrict validates rule options and parseFilenameOrThrow aggregates issues', () => {
+  assert.throws(
+    () => parseFilenameStrict('2026栏目：主题-媒体.md', { minYear: -1 }),
+    (err) => err instanceof ValidationError && err.code === 'INVALID_OPTION',
+  );
+  assert.throws(
+    () => parseFilenameStrict('2026栏目：主题-媒体.md', { minYear: 2026, maxYear: 2000 }),
+    (err) => err instanceof ValidationError && err.code === 'INVALID_OPTION',
+  );
+  assert.throws(
+    () => parseFilenameStrict('2026栏目：主题-媒体.md', { allowedColumns: '栏目' }),
+    (err) => err instanceof ValidationError && err.code === 'INVALID_OPTION',
+  );
+
+  assert.equal(parseFilenameOrThrow('2026栏目：主题-媒体.md').year, '2026');
+  assert.throws(
+    () => parseFilenameOrThrow('2026栏目：主题-媒体.txt'),
+    (err) => err instanceof ValidationError && err.code === 'INVALID_EXTENSION' && err.issues.length === 1,
+  );
+});
+
+test('decodeContent handles UTF-8 text, BOM and CRLF line counting', () => {
+  const plain = decodeContent(Buffer.from('第一行\r\n第二行\n', 'utf8'), 'plain.md');
+  assert.equal(plain.encoding, 'utf-8');
+  assert.equal(plain.bom, null);
+  assert.equal(plain.lineCount, 3);
+  assert.equal(plain.text, '第一行\r\n第二行\n');
+  assert.deepEqual(plain.issues, []);
+
+  const bom = decodeContent(readFixtureBytes('bom', '2026BOM栏目：带BOM内容-媒体X.md'), 'bom.md');
+  assert.equal(bom.bom, 'UTF-8');
+  assert.equal(bom.text.startsWith(FRONT_MATTER_DELIMITER), true);
+  assert.deepEqual(bom.issues, []);
+
+  const repeatedBom = decodeContent(Buffer.from('\ufeff\ufeff正文'), 'repeated.md');
+  assert.equal(repeatedBom.bom, 'UTF-8');
+  assert.deepEqual(repeatedBom.issues, []);
+});
