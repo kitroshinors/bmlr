@@ -115,3 +115,58 @@ test('decodeContent handles UTF-8 text, BOM and CRLF line counting', () => {
   assert.equal(repeatedBom.bom, 'UTF-8');
   assert.deepEqual(repeatedBom.issues, []);
 });
+
+test('decodeContent reports empty, blank, invalid UTF-8, UTF-16 BOM and control characters', () => {
+  assert.deepEqual(codes(decodeContent(Buffer.alloc(0), 'empty.md').issues), ['EMPTY_FILE']);
+  assert.deepEqual(codes(decodeContent(Buffer.from('  \t\n\r\n ', 'utf8'), 'blank.md').issues), ['BLANK_CONTENT']);
+  assert.deepEqual(codes(decodeContent(42, 'bad-input.md').issues), ['INVALID_UTF8']);
+
+  const invalid = decodeContent(Buffer.from([0x61, 0xff, 0x62]), 'bad.md');
+  assert.equal(invalid.issues[0].code, 'INVALID_UTF8');
+  assert.equal(invalid.issues[0].context.byteOffset, 1);
+
+  assert.deepEqual(codes(decodeContent(Buffer.from([0xff, 0xfe, 0x61]), 'le.md').issues), ['UNSUPPORTED_ENCODING']);
+  assert.equal(decodeContent(Buffer.from([0xfe, 0xff, 0x61]), 'be.md').bom, 'UTF-16BE');
+
+  const controls = decodeContent(Buffer.from('行一\u0000行二\u0007行三', 'utf8'), 'ctrl.md');
+  assert.ok(codes(controls.issues).includes('CONTROL_CHARACTER'));
+  assert.ok(controls.issues.some((issue) => issue.context.code === 0));
+  assert.ok(controls.issues.some((issue) => issue.context.code === 7));
+});
+
+test('parseFrontMatter parses scalars, comments and CRLF; stringifyFrontMatter round-trips', () => {
+  const text = '---\r\n# comment\r\ntitle: "引号:值"\r\ndate: 2026-03-01\r\ncount: 12\r\nflag: true\r\ntags: [a, b]\r\n---\r\n正文';
+  const parsed = parseFrontMatter(text, 'doc.md');
+  assert.equal(parsed.hasFrontMatter, true);
+  assert.equal(parsed.endLine, 8);
+  assert.equal(parsed.body, '正文');
+  assert.deepEqual(parsed.data, {
+    title: '引号:值',
+    date: '2026-03-01',
+    count: '12',
+    flag: true,
+    tags: 'a, b',
+  });
+  assert.deepEqual(parsed.issues, []);
+
+  const serialized = stringifyFrontMatter(parsed.data, parsed.body);
+  assert.equal(parseFrontMatter(serialized).data.title, '引号:值');
+  assert.equal(parseFrontMatter(serialized).body, '正文');
+});
+
+test('parseFrontMatter reports missing, unclosed, duplicate and malformed fields', () => {
+  assert.deepEqual(codes(parseFrontMatter('只有正文').issues), ['MISSING_FRONT_MATTER']);
+  assert.deepEqual(codes(parseFrontMatter('---\ntitle: A\n正文').issues), ['UNCLOSED_FRONT_MATTER']);
+  assert.deepEqual(codes(parseFrontMatter('---\n\n---\n正文').issues), ['EMPTY_FRONT_MATTER']);
+
+  const dup = parseFrontMatter('---\ntitle: A\nTitle: B\nbad line\n1key: v\nvalue: [未闭合\n---\n正文');
+  assert.ok(codes(dup.issues).includes('DUPLICATE_FRONT_MATTER_KEY'));
+  assert.ok(codes(dup.issues).includes('INVALID_FRONT_MATTER_LINE'));
+  assert.ok(codes(dup.issues).includes('UNSUPPORTED_FRONT_MATTER_VALUE'));
+  assert.equal(dup.issues.find((issue) => issue.code === 'DUPLICATE_FRONT_MATTER_KEY').line, 3);
+  assert.deepEqual(dup.data, { title: 'A' });
+
+  assert.deepEqual(codes(parseFrontMatter(null).issues), ['MISSING_FRONT_MATTER']);
+  assert.equal(parseFrontMatter("---\nquote: 'it''s ok'\nempty: ~\n---\n").data.quote, "it's ok");
+  assert.equal(parseFrontMatter('---\nquote: "it\'s ok"\nempty: ~\n---\n').data.empty, null);
+});
