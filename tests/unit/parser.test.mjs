@@ -170,3 +170,67 @@ test('parseFrontMatter reports missing, unclosed, duplicate and malformed fields
   assert.equal(parseFrontMatter("---\nquote: 'it''s ok'\nempty: ~\n---\n").data.quote, "it's ok");
   assert.equal(parseFrontMatter('---\nquote: "it\'s ok"\nempty: ~\n---\n').data.empty, null);
 });
+
+test('isValidIsoDate rejects calendar overflow and non-strings', () => {
+  assert.equal(isValidIsoDate('2026-02-28'), true);
+  assert.equal(isValidIsoDate('2024-02-29'), true);
+  assert.equal(isValidIsoDate('2026-02-29'), false);
+  assert.equal(isValidIsoDate('2026-13-01'), false);
+  assert.equal(isValidIsoDate('2026-00-10'), false);
+  assert.equal(isValidIsoDate('2026-04-31'), false);
+  assert.equal(isValidIsoDate(20260301), false);
+  assert.equal(isValidIsoDate('2026-3-1'), false);
+});
+
+test('validateMetadata checks required fields, keywords, allow lists and filename cross-checks', () => {
+  const ok = validateMetadata(validFrontMatter());
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.metadata.keywords, ['关键词一', '关键词二']);
+  assert.equal(DEFAULT_METADATA_RULES.minKeywords, 1);
+
+  const empty = validateMetadata({});
+  assert.equal(empty.ok, false);
+  assert.equal(codes(empty.issues).filter((code) => code === 'MISSING_REQUIRED_FIELD').length, 5);
+
+  const bad = validateMetadata(validFrontMatter({
+    date: '2026-02-30',
+    title: '主'.repeat(161),
+    keywords: '一|一|含:冒号|' + '长'.repeat(41),
+    column: 123,
+    source: ' '.repeat(3),
+  }));
+  assert.ok(codes(bad.issues).includes('INVALID_DATE'));
+  assert.ok(codes(bad.issues).includes('TOPIC_TOO_LONG'));
+  assert.ok(codes(bad.issues).includes('INVALID_TOPIC'));
+  assert.ok(codes(bad.issues).includes('MISSING_REQUIRED_FIELD'));
+  assert.ok(codes(bad.issues).includes('DUPLICATE_KEYWORD'));
+  assert.ok(codes(bad.issues).includes('INVALID_KEYWORDS'));
+  assert.ok(codes(bad.issues).includes('KEYWORD_TOO_LONG'));
+
+  const counts = validateMetadata(validFrontMatter({ keywords: Array(11).fill('词') }));
+  assert.ok(codes(counts.issues).includes('KEYWORD_COUNT_OUT_OF_RANGE'));
+  assert.ok(codes(validateMetadata(validFrontMatter({ keywords: 7 })).issues).includes('INVALID_KEYWORDS'));
+});
+
+test('validateMetadata cross-checks filename segments and allow lists', () => {
+  const filename = parseFilenameStrict('2026甲栏目：主题A-媒体X.md');
+  const clean = validateMetadata(validFrontMatter({ title: '主题A' }), { filename });
+  assert.equal(clean.ok, true);
+  assert.deepEqual(clean.issues, []);
+
+  const mismatched = validateMetadata(validFrontMatter({ title: '别的话题', column: '乙栏目', source: '媒体Y', date: '2025-01-01' }), {
+    filename,
+    allowYearMismatch: false,
+  });
+  assert.ok(codes(mismatched.issues).includes('TOPIC_MISMATCH'));
+  assert.ok(codes(mismatched.issues).includes('INVALID_COLUMN'));
+  assert.ok(codes(mismatched.issues).includes('INVALID_SOURCE'));
+  assert.ok(codes(mismatched.issues).includes('DATE_YEAR_MISMATCH'));
+
+  const allowed = validateMetadata(validFrontMatter(), { allowedColumns: ['乙栏目'], allowedSources: ['媒体Y'] });
+  assert.ok(codes(allowed.issues).includes('DISALLOWED_COLUMN'));
+  assert.ok(codes(allowed.issues).includes('DISALLOWED_SOURCE'));
+
+  const yearRange = validateMetadata(validFrontMatter({ date: '1980-01-01' }));
+  assert.ok(codes(yearRange.issues).includes('INVALID_DATE'));
+});
