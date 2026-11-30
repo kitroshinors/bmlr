@@ -60,3 +60,24 @@ export function createTempWorkspace(prefix = 'bmlr-unit-') {
 }
 
 /** Capture stdout/stderr from a synchronous CLI entry point. */
+export function captureOutput(fn) {
+  const chunks = { stdout: '', stderr: '' };
+  const originalWrite = {
+    stdout: process.stdout.write.bind(process.stdout),
+    stderr: process.stderr.write.bind(process.stderr),
+  };
+  process.stdout.write = (chunk) => {
+    chunks.stdout += String(chunk);
+    return true;
+  };
+  process.stderr.write = (chunk) => {
+    chunks.stderr += String(chunk);
+    return true;
+  };
+  try {
+    return { code: fn(), chunks };
+  } finally {
+    process.stdout.write = originalWrite.stdout;
+    process.stderr.write = originalWrite.stderr;
+  }
+}
