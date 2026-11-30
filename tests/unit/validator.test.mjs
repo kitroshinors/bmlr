@@ -76,3 +76,60 @@ test('IdentityRegistry.registerDocument uses metadata and identityKey fallback',
   assert.equal(byFilename.length, 1);
   assert.equal(byFilename[0].code, 'DUPLICATE_FILENAME');
 });
+
+test('validateDocuments verifies valid corpus and detects duplicate titles', () => {
+  const valid = validateDocuments([
+    validDoc('2026甲栏目：主题A-媒体X.md'),
+    validDoc('2026乙栏目：主题B-媒体Y.md', { title: '主题B', column: '乙栏目', source: '媒体Y' }),
+  ]);
+  assert.equal(valid.summary.validFiles, 2);
+  assert.equal(valid.summary.bySeverity.error, 0);
+
+  assert.deepEqual(readFixture('duplicate-titles', '2026甲栏目：重复标题-媒体X.md').includes('title: 重复标题'), true);
+  const docs = ['2026甲栏目：重复标题-媒体X.md', '2026甲栏目：重复标题-媒体Y.md'].map((name) => ({
+    path: name,
+    content: readFixture('duplicate-titles', name),
+  }));
+  const report = validateDocuments(docs);
+  assert.equal(report.summary.invalidFiles, 2);
+  assert.ok(codes(report.issues).includes('DUPLICATE_IDENTITY'));
+  assert.equal(report.issues.find((issue) => issue.code === 'DUPLICATE_IDENTITY').context.firstPath, docs[0].path);
+
+  const noDupCheck = validateDocuments(docs, { checkDuplicates: false });
+  assert.equal(noDupCheck.summary.byCode.DUPLICATE_IDENTITY, undefined);
+});
+
+test('validateCorpus processes checked-in fixtures for duplicate titles, empty files and BOM', () => {
+  const dupDir = copyFixtureToTemp('duplicate-titles');
+  const emptyDir = copyFixtureToTemp('empty-file');
+  const bomDir = copyFixtureToTemp('bom');
+  const invalidDir = copyFixtureToTemp('invalid-filenames');
+  try {
+    const dupReport = validateCorpus(dupDir);
+    assert.equal(dupReport.summary.totalFiles, 3);
+    assert.ok(dupReport.summary.byCode.DUPLICATE_IDENTITY >= 2);
+
+    assert.throws(
+      () => validateCorpus(dupDir, { strict: true }),
+      (err) => err instanceof ValidationError && err.code === 'DUPLICATE_IDENTITY',
+    );
+
+    const emptyReport = validateCorpus(emptyDir);
+    assert.equal(emptyReport.summary.invalidFiles, 1);
+    assert.ok(codes(emptyReport.issues).includes('EMPTY_FILE'));
+
+    const bomReport = validateCorpus(bomDir);
+    assert.equal(bomReport.summary.validFiles, 1);
+    assert.equal(bomReport.files[0].encoding, 'utf-8');
+
+    const invalidReport = validateCorpus(invalidDir);
+    assert.equal(invalidReport.summary.totalFiles, 2);
+    assert.ok(codes(invalidReport.issues).includes('FILENAME_PATTERN_MISMATCH'));
+    assert.ok(codes(invalidReport.issues).includes('EMPTY_PUBLISHER'));
+
+    const bomBytes = readFixtureBytes('bom', '2026BOM栏目：带BOM内容-媒体X.md');
+    assert.equal(bomBytes[0], 0xef);
+  } finally {
+    for (const dir of [dupDir, emptyDir, bomDir, invalidDir]) rmSync(dir, { recursive: true, force: true });
+  }
+});
