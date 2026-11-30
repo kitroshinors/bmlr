@@ -31,3 +31,15 @@ export function copyFixtureToTemp(fixtureName, prefix = 'bmlr-fixture-') {
   copyTree(source, target);
   return target;
 }
+
+function copyTree(source, target) {
+  mkdirSync(target, { recursive: true });
+  for (const dirent of readdirSync(source, { withFileTypes: true })) {
+    const from = join(source, dirent.name);
+    const to = join(target, dirent.name);
+    if (dirent.isDirectory()) copyTree(from, to);
+    else if (dirent.isFile()) writeFileSync(to, readFileSync(from));
+  }
+}
+
+/** Create an empty temporary workspace with automatic cleanup handle. */
