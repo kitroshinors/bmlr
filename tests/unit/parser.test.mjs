@@ -234,3 +234,58 @@ test('validateMetadata cross-checks filename segments and allow lists', () => {
   const yearRange = validateMetadata(validFrontMatter({ date: '1980-01-01' }));
   assert.ok(codes(yearRange.issues).includes('INVALID_DATE'));
 });
+
+test('parseDocument integrates filename, encoding, front matter and metadata', () => {
+  const dir = copyFixtureToTemp('bom');
+  try {
+    const fromCopy = parseDocument(fixturePath('bom', '2026BOM栏目：带BOM内容-媒体X.md'), { fromFile: true });
+    assert.equal(fromCopy.ok, true);
+    const bomDoc = parseDocument(readFixtureBytes('bom', '2026BOM栏目：带BOM内容-媒体X.md'), {
+      path: '2026BOM栏目：带BOM内容-媒体X.md',
+      fromFile: false,
+    });
+    assert.equal(bomDoc.ok, true);
+    assert.equal(bomDoc.bom, 'UTF-8');
+    assert.equal(bomDoc.metadata.title, '带BOM内容');
+    assert.deepEqual(bomDoc.errors, []);
+
+    const fromFile = parseDocument(fixturePath('bom', '2026BOM栏目：带BOM内容-媒体X.md'));
+    assert.equal(fromFile.ok, true);
+    assert.equal(fromFile.metadata.date, '2026-02-20');
+
+    const emptyDoc = parseDocument(readFixtureBytes('empty-file', '2026空文件栏目：空内容-媒体X.md'), {
+      path: '2026空文件栏目：空内容-媒体X.md',
+      fromFile: false,
+    });
+    assert.equal(emptyDoc.ok, false);
+    assert.ok(codes(emptyDoc.errors).includes('EMPTY_FILE'));
+
+    const invalidUtf8 = parseDocument(Buffer.from([0xff, 0xfe, 0x41]), {
+      path: '2026栏目：主题-媒体.md',
+      fromFile: false,
+    });
+    assert.equal(invalidUtf8.ok, false);
+    assert.ok(codes(invalidUtf8.errors).includes('UNSUPPORTED_ENCODING'));
+    assert.equal(invalidUtf8.frontMatter.hasFrontMatter, false);
+
+    assert.throws(
+      () => parseDocument('不存在的路径.md', { fromFile: true }),
+      (err) => err instanceof ValidationError && err.code === 'FILE_READ_FAILED',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('parseDocument detects blank body after Front Matter and identity key composition', () => {
+  const doc = parseDocument('---\ntitle: 主题A\ndate: 2026-01-01\ncolumn: 甲栏目\nkeywords: 词一|词二\nsource: 媒体X\n---\n\n  \n', {
+    path: '2026甲栏目：主题A-媒体X.md',
+    fromFile: false,
+  });
+  assert.ok(codes(doc.issues).includes('BLANK_CONTENT'));
+  assert.equal(doc.identityKey, '2026-01-01|甲栏目|主题A|媒体X');
+
+  const issue = createIssue('INVALID_DATE', { message: 'bad date', field: 'date', line: 2 });
+  assert.equal(issue.category, 'metadata');
+  assert.equal(issue.severity, 'error');
+});
