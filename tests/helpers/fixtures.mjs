@@ -43,3 +43,20 @@ function copyTree(source, target) {
 }
 
 /** Create an empty temporary workspace with automatic cleanup handle. */
+export function createTempWorkspace(prefix = 'bmlr-unit-') {
+  const path = mkdtempSync(join(tmpdir(), prefix));
+  return {
+    path,
+    write(relativePath, content) {
+      const absolute = join(path, relativePath);
+      mkdirSync(dirname(absolute), { recursive: true });
+      writeFileSync(absolute, content);
+      return absolute;
+    },
+    cleanup() {
+      rmSync(path, { recursive: true, force: true });
+    },
+  };
+}
+
+/** Capture stdout/stderr from a synchronous CLI entry point. */
