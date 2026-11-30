@@ -15,3 +15,19 @@ export function fixturePath(...segments) {
 export function readFixture(...segments) {
   return readFileSync(fixturePath(...segments), 'utf8');
 }
+
+/** Read a checked-in fixture as raw bytes (preserves BOM / invalid UTF-8). */
+export function readFixtureBytes(...segments) {
+  return readFileSync(fixturePath(...segments));
+}
+
+/**
+ * Copy a fixture directory into an isolated temporary workspace so tests can
+ * mutate files without touching checked-in samples.
+ */
+export function copyFixtureToTemp(fixtureName, prefix = 'bmlr-fixture-') {
+  const source = fixturePath(fixtureName);
+  const target = mkdtempSync(join(tmpdir(), prefix));
+  copyTree(source, target);
+  return target;
+}
