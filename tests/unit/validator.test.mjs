@@ -151,3 +151,48 @@ test('validateCorpus rejects missing or non-directory roots', () => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('buildValidationReport sorts deterministically and formatReportText truncates', () => {
+  const results = [
+    { path: 'b.md', ok: true, issues: [], metadata: null, filename: null },
+    { path: 'a.md', ok: false, issues: [createIssue('INVALID_DATE', { message: 'bad', line: 2 })] },
+  ];
+  const report = buildValidationReport(results, { root: '/tmp/corpus' });
+  assert.deepEqual(report.files.map((f) => f.path), ['a.md', 'b.md']);
+  assert.equal(report.summary.validFiles, 1);
+  assert.equal(report.summary.invalidFiles, 1);
+  assert.equal(report.summary.bySeverity.error, 1);
+  assert.equal(report.generatedBy, 'src/validators/corpus.mjs');
+  assert.match(formatReportText(report), /Validation: 1\/2 files valid/);
+  assert.match(formatReportText(report, 0), /\.\.\. and 1 more diagnostic/);
+  assert.deepEqual(validateReportSchema(report), []);
+});
+
+test('validateReportSchema and readValidationReport reject malformed reports', () => {
+  assert.equal(validateReportSchema(null)[0].code, 'INVALID_OPTION');
+  assert.equal(validateReportSchema({ schemaVersion: 2, files: [], issues: [] }).length, 1);
+  assert.equal(validateReportSchema({ schemaVersion: 1, files: {}, issues: [] }).length, 1);
+  assert.equal(validateReportSchema({ schemaVersion: 1, files: [], issues: null }).length, 1);
+
+  const dir = mkdtempSync(join(tmpdir(), 'bmlr-report-'));
+  try {
+    const out = join(dir, 'report.json');
+    writeFileSync(out, '{bad json');
+    assert.throws(
+      () => readValidationReport(out),
+      (err) => err instanceof ValidationError && err.code === 'FILE_READ_FAILED',
+    );
+    writeFileSync(out, JSON.stringify({ schemaVersion: 99, files: [] }));
+    assert.throws(
+      () => readValidationReport(out),
+      (err) => err instanceof ValidationError && err.code === 'INVALID_OPTION',
+    );
+
+    const report = buildValidationReport([]);
+    assert.equal(writeValidationReport(report, out), out);
+    assert.deepEqual(readValidationReport(out), report);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  assert.ok(fixturePath('duplicate-titles'));
+});
