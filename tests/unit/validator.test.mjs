@@ -133,3 +133,21 @@ test('validateCorpus processes checked-in fixtures for duplicate titles, empty f
     for (const dir of [dupDir, emptyDir, bomDir, invalidDir]) rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('validateCorpus rejects missing or non-directory roots', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bmlr-validator-'));
+  try {
+    assert.throws(
+      () => validateCorpus(join(dir, 'missing')),
+      (err) => err instanceof ValidationError && err.code === 'ROOT_NOT_FOUND',
+    );
+    const file = join(dir, 'file.md');
+    writeFileSync(file, 'content');
+    assert.throws(
+      () => validateCorpus(file),
+      (err) => err instanceof ValidationError && err.code === 'ROOT_NOT_DIRECTORY',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
