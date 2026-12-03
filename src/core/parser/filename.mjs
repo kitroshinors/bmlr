@@ -197,9 +197,6 @@ export function parseFilenameStrict(name, options = {}) {
       }));
     }
   }
-  if (dashIndex === 0) {
-    issues.push(createIssue('EMPTY_TOPIC', { message: 'Topic starts with a hyphen', field: 'topic' }));
-  }
 
   const parsed = {
     filename: name,
