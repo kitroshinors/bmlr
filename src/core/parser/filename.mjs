@@ -175,6 +175,9 @@ export function parseFilenameStrict(name, options = {}) {
       context: { length: topic.length, max: rules.maxTopicLength },
     }));
   }
+  if (dashIndex === 0) {
+    issues.push(createIssue('EMPTY_TOPIC', { message: 'Topic starts with a hyphen', field: 'topic' }));
+  }
 
   if (publisher.length === 0) {
     issues.push(createIssue('EMPTY_PUBLISHER', { message: 'Publisher segment is empty', field: 'publisher' }));
