@@ -9,7 +9,7 @@ import {
   parseFilename,
   compareStrings,
   countBy,
-} from '../src/content/index.mjs';
+} from '../../src/content/index.mjs';
 
 export const SCHEMA_VERSION = 1;
 export const GENERATOR = 'scripts/build-manifest.mjs';
