@@ -186,6 +186,13 @@ export function validateMetadata(data, options = {}) {
     }
   }
 
+  if (source.keywords === undefined || source.keywords === null || source.keywords === '') {
+    issues.push(createIssue('MISSING_REQUIRED_FIELD', {
+      message: "Required field 'keywords' is missing or empty",
+      path,
+      field: 'keywords',
+    }));
+  }
   const keywords = parseKeywordList(source.keywords, path, issues, rules);
 
   if (column && !inAllowList(column, rules.allowedColumns)) {
