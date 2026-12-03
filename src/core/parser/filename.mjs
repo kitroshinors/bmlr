@@ -22,8 +22,7 @@ export function normalizeIdentity(value) {
   return String(value ?? '')
     .normalize('NFKC')
     .replace(/\s+/gu, ' ')
-    .trim()
-    .toLowerCase();
+    .trim();
 }
 
 export function identityKeyOf(metadata) {
