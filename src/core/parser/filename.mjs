@@ -181,7 +181,7 @@ export function parseFilenameStrict(name, options = {}) {
 
   if (dashIndex > 0 && publisher.length === 0) {
     issues.push(createIssue('EMPTY_PUBLISHER', { message: 'Publisher segment is empty', field: 'publisher' }));
-  } else {
+  } else if (publisher.length > 0) {
     if (publisher.length > rules.maxPublisherLength) {
       issues.push(createIssue('PUBLISHER_TOO_LONG', {
         message: `Publisher exceeds ${rules.maxPublisherLength} characters`,
