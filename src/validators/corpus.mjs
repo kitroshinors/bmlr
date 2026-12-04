@@ -120,8 +120,14 @@ export function validateReportSchema(report) {
   if (!Array.isArray(report.issues)) {
     errors.push(createIssue('INVALID_OPTION', { message: 'Report is missing an issues array' }));
   }
-  const allowedCodes = new Set(Object.keys({}));
-  void allowedCodes;
+  const allowedCodes = new Set(ERROR_CODES);
+  for (const issue of report.issues) {
+    if (issue && typeof issue.code === 'string' && !allowedCodes.has(issue.code)) {
+      errors.push(createIssue('INVALID_OPTION', {
+        message: `Unknown issue code in report: ${issue.code}`,
+      }));
+    }
+  }
   return errors;
 }
 
