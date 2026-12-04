@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { ValidationError, createIssue } from '../errors/index.mjs';
+import { ERROR_CODES, ValidationError, createIssue } from '../errors/index.mjs';
 import { compareStrings } from '../content/metadata/stats.mjs';
 import { parseDocument } from '../core/parser/index.mjs';
 import { IdentityRegistry } from './identity-registry.mjs';
