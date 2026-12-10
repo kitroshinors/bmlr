@@ -15,6 +15,7 @@ import {
 export const SCHEMA_VERSION = 1;
 export const GENERATOR = 'scripts/build-manifest.mjs';
 export const ManifestError = ContentError;
+export { parseFilename };
 
 function sha256Of(content) {
   return createHash('sha256').update(content).digest('hex');
