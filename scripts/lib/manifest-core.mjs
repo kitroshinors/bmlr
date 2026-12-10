@@ -6,6 +6,7 @@ import {
   MARKDOWN_EXTENSION,
   PROJECT_DOC_FILES,
   isCorpusMarkdown,
+  readDirectory,
   parseFilename,
   compareStrings,
   countBy,
