@@ -1,6 +1,7 @@
 import { readFileSync, renameSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join, resolve, sep } from 'node:path';
+import { ContentError } from '../../src/content/errors.mjs';
 import {
   ContentError,
   MARKDOWN_EXTENSION,
